@@ -32,6 +32,26 @@ class _HomeScreenState extends State<HomeScreen> {
   void initState() {
     super.initState();
     _checkAllClassesDownloadStatus();
+    _autoDownloadFormulas();
+  }
+    /// Silently downloads the 3 formula PDFs in the background the first
+  /// time the app opens. Anything already on the device is skipped, and
+  /// failures (no internet / PDF not uploaded yet) are retried on the
+  /// next app launch.
+  Future<void> _autoDownloadFormulas() async {
+    try {
+      final dir = await getApplicationDocumentsDirectory();
+      for (final ex in formulaExercises) {
+        final file = File('${dir.path}/${ex.cacheFileName}');
+        if (await file.exists()) continue;
+        try {
+          final response = await http.get(Uri.parse(ex.pdfUrl));
+          if (response.statusCode == 200) {
+            await file.writeAsBytes(response.bodyBytes);
+          }
+        } catch (_) {}
+      }
+    } catch (_) {}
   }
 
   Future<void> _checkAllClassesDownloadStatus() async {
@@ -47,7 +67,6 @@ class _HomeScreenState extends State<HomeScreen> {
     final classModel = await DataService.instance.loadClass(classId);
     final allExercises = <ExerciseModel>[
       for (final chapter in classModel.chapters) ...chapter.exercises,
-       if (classId == 'class12') ...formulaExercises,
     ];
     if (allExercises.isEmpty) return true;
 
