@@ -268,7 +268,17 @@ class _HomeScreenState extends State<HomeScreen> {
     final uri = Uri.parse('https://www.youtube.com/@AbsoluteMathematic');
     if (await canLaunchUrl(uri)) {
       await launchUrl(uri, mode: LaunchMode.externalApplication);
-    }
+    } 
+  }
+    Future<void> _shareApp() async {
+    await SharePlus.instance.share(
+      ShareParams(
+        text: 'Absolute Mathametic app download karo: '
+            'Class 9 se 12 tak ke saare chapters ke PDFs, offline bhi parho!\n'
+            'https://www.youtube.com/@AbsoluteMathematic',
+        subject: 'Absolute Mathametic',
+      ),
+    );
   }
 
   @override
@@ -286,6 +296,11 @@ class _HomeScreenState extends State<HomeScreen> {
               elevation: 0,
               foregroundColor: Theme.of(context).colorScheme.onSurface,
               actions: [
+                IconButton(
+                  tooltip: 'Share',
+                  icon: const Icon(Icons.share_outlined),
+                  onPressed: _shareApp,
+                ),
                 IconButton(
                   tooltip: 'About',
                   icon: const Icon(Icons.info_outline_rounded),
