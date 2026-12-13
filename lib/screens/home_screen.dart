@@ -9,6 +9,7 @@ import '../widgets/class_button.dart';
 import 'chapter_screen.dart';
 import 'settings_screen.dart';
 import 'about_screen.dart';
+import 'package:share_plus/share_plus.dart' show SharePlus, ShareParams;
 // import '../banner_ad_widget.dart';
 
 /// Home screen: app title + four large gradient buttons for
