@@ -47,6 +47,7 @@ class _HomeScreenState extends State<HomeScreen> {
     final classModel = await DataService.instance.loadClass(classId);
     final allExercises = <ExerciseModel>[
       for (final chapter in classModel.chapters) ...chapter.exercises,
+       if (classId == 'class12') ...formulaExercises,
     ];
     if (allExercises.isEmpty) return true;
 
@@ -87,6 +88,7 @@ class _HomeScreenState extends State<HomeScreen> {
     final classModel = await DataService.instance.loadClass(classId);
     final allExercises = <ExerciseModel>[
       for (final chapter in classModel.chapters) ...chapter.exercises,
+      if (classId == 'class12') ...formulaExercises,
     ];
 
     final dir = await getApplicationDocumentsDirectory();
