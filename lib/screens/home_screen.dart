@@ -9,7 +9,7 @@ import '../widgets/class_button.dart';
 import 'chapter_screen.dart';
 import 'settings_screen.dart';
 import 'about_screen.dart';
-import '../banner_ad_widget.dart';
+// import '../banner_ad_widget.dart';
 
 /// Home screen: app title + four large gradient buttons for
 /// Class 9 / 10 / 11 / 12, each with its own "download all PDFs" icon.
@@ -275,7 +275,7 @@ class _HomeScreenState extends State<HomeScreen> {
     final classMeta = DataService.instance.classMetaList;
 
     return Scaffold(
-      bottomNavigationBar: const SafeArea(child: BannerAdWidget()),
+      // bottomNavigationBar: const SafeArea(child: BannerAdWidget()),
       body: SafeArea(
         child: CustomScrollView(
           slivers: [
