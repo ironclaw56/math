@@ -28,10 +28,6 @@
           "id": "class12-ch1-ex5",
           "title": "Exercise 1.5"
         },
-        {
-          "id": "class12-ch1-review",
-          "title": "Review Exercise"
-        }
       ],
       "isBookmarked": false
     },
@@ -68,10 +64,6 @@
           "id": "class12-ch2-ex7",
           "title": "Exercise 2.7"
         },
-        {
-          "id": "class12-ch2-review",
-          "title": "Review Exercise"
-        }
       ],
       "isBookmarked": false
     },
@@ -108,11 +100,7 @@
           "id": "class12-ch3-ex7",
           "title": "Exercise 3.7"
         },
-        {
-          "id": "class12-ch3-review",
-          "title": "Review Exercise"
-        }
-      ],
+        ],
       "isBookmarked": false
     },
     {
@@ -132,10 +120,6 @@
           "id": "class12-ch4-ex3",
           "title": "Exercise 4.3"
         },
-        {
-          "id": "class12-ch4-review",
-          "title": "Review Exercise"
-        }
       ],
       "isBookmarked": false
     },
@@ -156,10 +140,6 @@
           "id": "class12-ch5-ex3",
           "title": "Exercise 5.3"
         },
-        {
-          "id": "class12-ch5-review",
-          "title": "Review Exercise"
-        }
       ],
       "isBookmarked": false
     },
@@ -192,10 +172,6 @@
           "id": "class12-ch6-ex6",
           "title": "Exercise 6.6"
         },
-        {
-          "id": "class12-ch6-review",
-          "title": "Review Exercise"
-        }
       ],
       "isBookmarked": false
     },
@@ -208,10 +184,6 @@
           "id": "class12-ch7-ex1",
           "title": "Exercise 7.1"
         },
-        {
-          "id": "class12-ch7-review",
-          "title": "Review Exercise"
-        }
       ],
       "isBookmarked": false
     },
@@ -236,10 +208,6 @@
           "id": "class12-ch8-ex4",
           "title": "Exercise 8.4"
         },
-        {
-          "id": "class12-ch8-review",
-          "title": "Review Exercise"
-        }
       ],
       "isBookmarked": false
     },
@@ -256,10 +224,6 @@
           "id": "class12-ch9-ex2",
           "title": "Exercise 9.2"
         },
-        {
-          "id": "class12-ch9-review",
-          "title": "Review Exercise"
-        }
       ],
       "isBookmarked": false
     },
@@ -276,10 +240,6 @@
           "id": "class12-ch10-ex2",
           "title": "Exercise 10.2"
         },
-        {
-          "id": "class12-ch10-review",
-          "title": "Review Exercise"
-        }
       ],
       "isBookmarked": false
     },
@@ -300,10 +260,6 @@
           "id": "class12-ch11-ex3",
           "title": "Exercise 11.3"
         },
-        {
-          "id": "class12-ch11-review",
-          "title": "Review Exercise"
-        }
       ],
       "isBookmarked": false
     }
