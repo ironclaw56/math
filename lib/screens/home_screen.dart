@@ -11,6 +11,7 @@ import 'settings_screen.dart';
 import 'about_screen.dart';
 import 'package:share_plus/share_plus.dart' show SharePlus, ShareParams;
 import 'formulas_screen.dart';
+import 'calculator_screen.dart';
 // import '../banner_ad_widget.dart';
 
 /// Home screen: app title + four large gradient buttons for
@@ -455,6 +456,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
                   ),
                   const FormulasButton(),
+                  const CalculatorButton(),
                   const SizedBox(height: 24),
                 ]),
               ),
