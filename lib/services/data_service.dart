@@ -38,7 +38,7 @@ class DataService {
       id: 'class12',
       displayName: 'Class 12',
       emoji: '📕',
-      gradient: [Color(0xFFE57373), Color(0xFFFFAB91)],
+      gradient: [Color(0xFF7E57C2), Color(0xFFB39DDB)],
     ),
   ];
 
