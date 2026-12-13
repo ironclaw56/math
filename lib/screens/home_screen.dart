@@ -5,13 +5,13 @@ import 'package:path_provider/path_provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../models/exercise_model.dart';
 import '../services/data_service.dart';
-import '../widgets/class_button.dart';
 import 'chapter_screen.dart';
 import 'settings_screen.dart';
 import 'about_screen.dart';
 import 'package:share_plus/share_plus.dart' show SharePlus, ShareParams;
 import 'formulas_screen.dart';
 import 'calculator_screen.dart';
+import '../widgets/home_card.dart';
 // import '../banner_ad_widget.dart';
 
 /// Home screen: app title + four large gradient buttons for
@@ -303,141 +303,53 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  @override
+    @override
   Widget build(BuildContext context) {
     final classMeta = DataService.instance.classMetaList;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Scaffold(
-      // bottomNavigationBar: const SafeArea(child: BannerAdWidget()),
-      body: SafeArea(
-        child: CustomScrollView(
-          slivers: [
-            SliverAppBar(
-              floating: true,
-              backgroundColor: Colors.transparent,
-              elevation: 0,
-              foregroundColor: Theme.of(context).colorScheme.onSurface,
-              actions: [
-                IconButton(
-                  tooltip: 'Share',
-                  icon: const Icon(Icons.share_outlined),
-                  onPressed: _shareApp,
+      drawer: _buildDrawer(context),
+      body: Container(
+        decoration: isDark
+            ? null
+            : const BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [
+                    Color(0xFFDCE9FF),
+                    Color(0xFFF6F9FF),
+                    Color(0xFFE8F0FF),
+                  ],
                 ),
-                IconButton(
-                  tooltip: 'About',
-                  icon: const Icon(Icons.info_outline_rounded),
-                  onPressed: () => Navigator.of(context).push(
-                    MaterialPageRoute(builder: (_) => const AboutScreen()),
+              ),
+        child: SafeArea(
+          bottom: false,
+          child: CustomScrollView(
+            slivers: [
+              SliverToBoxAdapter(child: _buildHeader(context)),
+              SliverPadding(
+                padding: const EdgeInsets.fromLTRB(20, 18, 20, 0),
+                sliver: SliverToBoxAdapter(child: _buildYoutubeBanner()),
+              ),
+              SliverPadding(
+                padding: const EdgeInsets.fromLTRB(20, 20, 20, 28),
+                sliver: SliverGrid(
+                  gridDelegate:
+                      const SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: 2,
+                    mainAxisSpacing: 16,
+                    crossAxisSpacing: 16,
+                    mainAxisExtent: 180,
                   ),
-                ),
-                IconButton(
-                  tooltip: 'Settings',
-                  icon: const Icon(Icons.settings_outlined),
-                  onPressed: () => Navigator.of(context).push(
-                    MaterialPageRoute(builder: (_) => const SettingsScreen()),
-                  ),
-                ),
-              ],
-            ),
-            SliverPadding(
-              padding: const EdgeInsets.symmetric(horizontal: 24),
-              sliver: SliverList(
-                delegate: SliverChildListDelegate([
-                  const SizedBox(height: 8),
-                  // YouTube promo box: soft blue gradient (easy on the
-                  // eyes) with a subtle white border, whole box tappable.
-                  Material(
-                    color: Colors.transparent,
-                    child: InkWell(
-                      borderRadius: BorderRadius.circular(20),
-                      onTap: _openYoutubeChannel,
-                      child: Container(
-                        padding: const EdgeInsets.all(16),
-                        decoration: BoxDecoration(
-                          gradient: const LinearGradient(
-                            colors: [Color(0xFF1565C0), Color(0xFF42A5F5)],
-                            begin: Alignment.topLeft,
-                            end: Alignment.bottomRight,
-                          ),
-                          borderRadius: BorderRadius.circular(20),
-                          border: Border.all(
-                            color: Colors.white.withValues(alpha: 0.5),
-                            width: 1.5,
-                          ),
-                          boxShadow: [
-                            BoxShadow(
-                              color: const Color(0xFF1565C0)
-                                  .withValues(alpha: 0.35),
-                              blurRadius: 14,
-                              offset: const Offset(0, 6),
-                            ),
-                          ],
-                        ),
-                        child: Row(
-                          children: [
-                            const Icon(
-                              Icons.play_circle_fill_rounded,
-                              size: 44,
-                              color: Colors.white,
-                            ),
-                            const SizedBox(width: 16),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    'For a better understanding',
-                                    style: Theme.of(context)
-                                        .textTheme
-                                        .titleMedium
-                                        ?.copyWith(
-                                          color: Colors.white,
-                                          fontWeight: FontWeight.bold,
-                                        ),
-                                  ),
-                                  const SizedBox(height: 2),
-                                  Text(
-                                    'Tap here to watch our video lectures on YouTube',
-                                    style: Theme.of(context)
-                                        .textTheme
-                                        .bodyMedium
-                                        ?.copyWith(
-                                          color: Colors.white
-                                              .withValues(alpha: 0.9),
-                                        ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            const Icon(
-                              Icons.chevron_right_rounded,
-                              color: Colors.white,
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 20),
-                  Text(
-                    'Absolute Mathametic',
-                    style: Theme.of(context).textTheme.headlineMedium,
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    'Select your class to begin',
-                    style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                          color: Theme.of(context).colorScheme.onSurfaceVariant,
-                        ),
-                  ),
-                  const SizedBox(height: 28),
-                  ...classMeta.map(
-                    (meta) => Padding(
-                      padding: const EdgeInsets.only(bottom: 16),
-                      child: ClassButton(
-                        emoji: meta.emoji,
-                        label: meta.displayName,
-                        gradientColors: meta.gradient,
+                  delegate: SliverChildListDelegate([
+                    ...classMeta.map(
+                      (meta) => HomeCard(
+                        title: meta.displayName,
+                        subtitle: 'Mathematics',
+                        icon: Icons.menu_book_rounded,
+                        colors: meta.gradient,
                         onTap: () {
                           Navigator.of(context).push(
                             MaterialPageRoute(
@@ -454,14 +366,266 @@ class _HomeScreenState extends State<HomeScreen> {
                                 ),
                       ),
                     ),
-                  ),
-                  const FormulasButton(),
-                  const CalculatorButton(),
-                  const SizedBox(height: 24),
-                ]),
+                    HomeCard(
+                      title: 'Formulas',
+                      subtitle: 'Key Formulas',
+                      icon: Icons.functions_rounded,
+                      iconTile: true,
+                      colors: const [Color(0xFF00ACC1), Color(0xFF4DD0E1)],
+                      onTap: () => Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (_) => const FormulasScreen(),
+                        ),
+                      ),
+                    ),
+                    HomeCard(
+                      title: 'Scientific Calculator',
+                      subtitle: 'Calculate Easily',
+                      icon: Icons.calculate_rounded,
+                      iconTile: true,
+                      colors: const [Color(0xFF26A69A), Color(0xFF66BB6A)],
+                      onTap: () => Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (_) => const CalculatorScreen(),
+                        ),
+                      ),
+                    ),
+                  ]),
+                ),
+              ),
+              const SliverToBoxAdapter(child: HomeFooter()),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildDrawer(BuildContext context) {
+    return Drawer(
+      child: SafeArea(
+        child: ListView(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 24, 20, 12),
+              child: Text(
+                'Absolute Mathematic',
+                style: Theme.of(context)
+                    .textTheme
+                    .titleLarge
+                    ?.copyWith(fontWeight: FontWeight.bold),
               ),
             ),
+            ListTile(
+              leading: const Icon(Icons.share_outlined),
+              title: const Text('Share app'),
+              onTap: () {
+                Navigator.of(context).pop();
+                _shareApp();
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.info_outline_rounded),
+              title: const Text('About'),
+              onTap: () {
+                Navigator.of(context).pop();
+                Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const AboutScreen()),
+                );
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.settings_outlined),
+              title: const Text('Settings'),
+              onTap: () {
+                Navigator.of(context).pop();
+                Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const SettingsScreen()),
+                );
+              },
+            ),
           ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildHeader(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final navy = isDark ? cs.onSurface : const Color(0xFF0D1B4C);
+    final blue = isDark ? cs.primary : const Color(0xFF1255CC);
+    final grey = isDark ? cs.onSurfaceVariant : const Color(0xFF55607A);
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 8, 20, 0),
+      child: Stack(
+        children: [
+          const Positioned(right: 0, top: 64, child: MathDoodle()),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Builder(
+                    builder: (ctx) => IconButton(
+                      tooltip: 'Menu',
+                      icon: Icon(Icons.menu_rounded, size: 30, color: blue),
+                      onPressed: () => Scaffold.of(ctx).openDrawer(),
+                    ),
+                  ),
+                  const Spacer(),
+                  Container(
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: isDark
+                          ? cs.primaryContainer
+                          : const Color(0xFFDCE8FB),
+                    ),
+                    child: IconButton(
+                      tooltip: 'Scientific Calculator',
+                      icon: Icon(Icons.calculate_rounded, color: blue),
+                      onPressed: () => Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (_) => const CalculatorScreen(),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              Padding(
+                padding: const EdgeInsets.only(left: 8, top: 6),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Absolute',
+                      style: TextStyle(
+                        fontSize: 42,
+                        height: 1.05,
+                        fontWeight: FontWeight.w800,
+                        color: navy,
+                      ),
+                    ),
+                    Text(
+                      'Mathematic',
+                      style: TextStyle(
+                        fontSize: 42,
+                        height: 1.05,
+                        fontWeight: FontWeight.w800,
+                        color: blue,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      'Learn  •  Practice  •  Excel',
+                      style: TextStyle(fontSize: 16, color: grey),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildYoutubeBanner() {
+    const deep = Color(0xFF0B3C9E);
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(24),
+        onTap: _openYoutubeChannel,
+        child: Ink(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(24),
+            gradient: const LinearGradient(
+              begin: Alignment.centerLeft,
+              end: Alignment.centerRight,
+              colors: [deep, Color(0xFF1565C0), Color(0xFF2F7BE0)],
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: deep.withValues(alpha: 0.35),
+                blurRadius: 16,
+                offset: const Offset(0, 8),
+              ),
+            ],
+          ),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(24),
+            child: Stack(
+              children: [
+                Positioned(
+                  right: 18,
+                  bottom: -6,
+                  child: Icon(
+                    Icons.school_rounded,
+                    size: 84,
+                    color: Colors.white.withValues(alpha: 0.18),
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 16, 12, 16),
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 54,
+                        height: 54,
+                        decoration: const BoxDecoration(
+                          color: Colors.white,
+                          shape: BoxShape.circle,
+                        ),
+                        child: const Icon(
+                          Icons.play_arrow_rounded,
+                          size: 36,
+                          color: deep,
+                        ),
+                      ),
+                      const SizedBox(width: 14),
+                      Container(
+                        width: 1,
+                        height: 56,
+                        color: Colors.white.withValues(alpha: 0.35),
+                      ),
+                      const SizedBox(width: 14),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Text(
+                              'For a better understanding',
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 17,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              'Tap here to watch our video lectures on YouTube',
+                              style: TextStyle(
+                                color: Colors.white.withValues(alpha: 0.9),
+                                fontSize: 13.5,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const Icon(
+                        Icons.chevron_right_rounded,
+                        color: Colors.white,
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
         ),
       ),
     );
