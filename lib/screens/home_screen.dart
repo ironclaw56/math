@@ -436,7 +436,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       ),
                     ),
                   ),
-                  const FormulasCard(),
+                  const FormulasButton(),
                   const SizedBox(height: 24),
                 ]),
               ),
