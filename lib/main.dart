@@ -1,15 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:google_mobile_ads/google_mobile_ads.dart' show MobileAds;
 import 'services/app_theme.dart';
 import 'services/app_state.dart';
 import 'screens/home_screen.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
-
-  // Start the ads SDK (don't wait for it, so the app opens instantly).
-  MobileAds.instance.initialize();
 
   // Lock the app to portrait orientation as required.
   await SystemChrome.setPreferredOrientations([
