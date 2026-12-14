@@ -30,6 +30,7 @@ class CalcEngine {
     ['log', 'log'],
     ['ln', 'ln'],
     ['√', 'sqrt'],
+    ['∛', 'cbrt'],
   ];
 
   /// Evaluates [source]. Throws [CalcException] on any error.
@@ -389,7 +390,97 @@ class _Parser {
       case 'sqrt':
         if (x < 0) throw const CalcException('Math Error');
         return math.sqrt(x);
+            case 'cbrt':
+        final c = x < 0 ? -math.pow(-x, 1 / 3) : math.pow(x, 1 / 3);
+        final cd = c.toDouble();
+        final cn = cd.roundToDouble();
+        return (cn * cn * cn == x) ? cn : cd;
     }
     throw const CalcException('Syntax Error');
+  }
+}
+/// Casio-"Math"-style exact form of a result: a fraction, a multiple of
+/// pi, or a simple surd. Null means the plain decimal is the best answer.
+class ExactForm {
+  final String sign; // '' or '−'
+  final String num;
+  final String den; // '1' means there is no denominator
+  const ExactForm(this.sign, this.num, this.den);
+
+  static ExactForm? from(double v) {
+    if (!v.isFinite || v == 0) return null;
+    final x = v.abs();
+    if (x >= 1e9 || x < 1e-9) return null;
+    final sign = v < 0 ? '−' : '';
+    final tol = 1e-11 * math.max(1.0, x);
+
+    final f = _fraction(x, 1000);
+    if (f != null) {
+      if (f.q == 1) return null; // whole number: decimal is enough
+      return ExactForm(sign, '${f.p}', '${f.q}');
+    }
+    if (x >= 1000) return null;
+
+    final fp = _fraction(x / math.pi, 100);
+    if (fp != null &&
+        fp.p <= 100 &&
+        (x - fp.p * math.pi / fp.q).abs() <= tol) {
+      return ExactForm(sign, fp.p == 1 ? 'π' : '${fp.p}π', '${fp.q}');
+    }
+
+    final f2 = _fraction(x * x, 100);
+    if (f2 != null) {
+      var m = f2.p * f2.q;
+      if (m <= 100000000) {
+        var a = 1;
+        for (var i = 2; i * i <= m; i++) {
+          while (m % (i * i) == 0) {
+            m ~/= i * i;
+            a *= i;
+          }
+        }
+        var d = f2.q;
+        if (m > 1 && m <= 200) {
+          final g = _gcd(a, d);
+          a ~/= g;
+          d ~/= g;
+          if (a <= 50 && (x - a * math.sqrt(m) / d).abs() <= tol) {
+            return ExactForm(sign, a == 1 ? '√$m' : '$a√$m', '$d');
+          }
+        }
+      }
+    }
+    return null;
+  }
+
+  static ({int p, int q})? _fraction(double x, int maxDen) {
+    var h1 = 1, h0 = 0, k1 = 0, k0 = 1;
+    var b = x;
+    for (var i = 0; i < 40; i++) {
+      final a = b.floor();
+      final h2 = a * h1 + h0;
+      final k2 = a * k1 + k0;
+      if (k2 > maxDen) break;
+      h0 = h1;
+      h1 = h2;
+      k0 = k1;
+      k1 = k2;
+      if ((x - h1 / k1).abs() <= 1e-11 * math.max(1.0, x)) {
+        return (p: h1, q: k1);
+      }
+      final frac = b - a;
+      if (frac < 1e-15) break;
+      b = 1 / frac;
+    }
+    return null;
+  }
+
+  static int _gcd(int a, int b) {
+    while (b != 0) {
+      final t = a % b;
+      a = b;
+      b = t;
+    }
+    return a;
   }
 }
