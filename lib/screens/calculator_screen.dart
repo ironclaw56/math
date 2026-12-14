@@ -16,8 +16,10 @@ const _legend = Color(0xFFA06A00);
 class _Tk {
   final String show;
   final String eng;
-  final bool op; // an operator: after "=" it continues from Ans
-  const _Tk(this.show, this.eng, {this.op = false});
+  final bool op;
+  /// 0 = normal, 1 = fraction start, 2 = fraction middle line, 3 = fraction end
+  final int kind;
+  const _Tk(this.show, this.eng, {this.op = false, this.kind = 0});
 }
 
 Widget _markup(
@@ -167,9 +169,76 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
         _caret = _sel!;
         _sel = null;
       } else if (_caret > 0) {
-        _tokens.removeAt(_caret - 1);
-        _caret--;
+        if (_tokens[_caret - 1].kind != 0) {
+          _caret = _removeFraction(_caret - 1);
+        } else {
+          _tokens.removeAt(_caret - 1);
+          _caret--;
+        }
       }
+      _shift = false;
+    });
+    _scrollToFocus();
+  }
+   /// Removes the fraction layout around marker [idx] but keeps its contents.
+  /// Returns the new caret position.
+  int _removeFraction(int idx) {
+    var o = idx;
+    while (_tokens[o].kind != 1) {
+      o--;
+    }
+    var m = o + 1;
+    while (_tokens[m].kind != 2) {
+      m++;
+    }
+    var c = m + 1;
+    while (c < _tokens.length && _tokens[c].kind != 3) {
+      c++;
+    }
+    if (c < _tokens.length) _tokens.removeAt(c);
+    _tokens.removeAt(m);
+    _tokens.removeAt(o);
+    return m - 1;
+  }
+
+  bool _isNumTok(_Tk t) =>
+      t.kind == 0 &&
+      (t.eng == 'Ans' ||
+          t.eng == 'π' ||
+          t.eng == 'e' ||
+          (t.eng.length == 1 && '0123456789.'.contains(t.eng)));
+
+  void _fraction() {
+    setState(() {
+      if (_isError) {
+        _isError = false;
+        _errorText = '';
+      }
+      if (_justEvaluated) {
+        _enterEdit();
+        _tokens.clear();
+        _tokens.add(const _Tk('Ans', 'Ans'));
+        _caret = 1;
+      }
+      if (_sel != null) {
+        _caret = _sel! + 1;
+        _sel = null;
+      }
+      // already inside a fraction? (nested fractions are not supported)
+      for (var i = _caret - 1; i >= 0; i--) {
+        final k = _tokens[i].kind;
+        if (k == 3) break;
+        if (k == 1 || k == 2) return;
+      }
+      var s = _caret;
+      while (s > 0 && _isNumTok(_tokens[s - 1])) {
+        s--;
+      }
+      final c = _caret;
+      _tokens.insert(c, const _Tk('', '))', kind: 3));
+      _tokens.insert(c, const _Tk('', ')÷(', kind: 2));
+      _tokens.insert(s, const _Tk('', '((', kind: 1));
+      _caret = c + 2; // inside the denominator
       _shift = false;
     });
     _scrollToFocus();
@@ -321,7 +390,7 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
                   ],
                 ),
                 const SizedBox(height: 8),
-                Expanded(flex: 7, child: _buildLcd()),
+                Expanded(flex: 9, child: _buildLcd()),
                 const SizedBox(height: 6),
                 Expanded(flex: 22, child: _buildKeypad()),
               ],
@@ -366,7 +435,7 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
             ],
           ),
           SizedBox(
-            height: 46,
+            height: 66,
             child: GestureDetector(
               behavior: HitTestBehavior.translucent,
               onTap: _tapBlank,
@@ -398,30 +467,84 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
   List<Widget> _exprChildren() {
     final showCaret = !_justEvaluated && _sel == null;
     final out = <Widget>[];
-    for (var i = 0; i < _tokens.length; i++) {
-      if (showCaret && _caret == i) out.add(_Caret(key: _focusKey));
-      out.add(_tokenWidget(i));
+
+    void caretAt(List<Widget> list, int i) {
+      if (showCaret && _caret == i) list.add(_Caret(key: _focusKey));
     }
-    if (showCaret && _caret == _tokens.length) {
-      out.add(_Caret(key: _focusKey));
+
+    var i = 0;
+    while (i < _tokens.length) {
+      caretAt(out, i);
+      if (_tokens[i].kind == 1) {
+        final nums = <Widget>[];
+        final dens = <Widget>[];
+        var j = i + 1;
+        while (j < _tokens.length && _tokens[j].kind != 2) {
+          caretAt(nums, j);
+          nums.add(_tokenWidget(j, size: 20, h: 26));
+          j++;
+        }
+        caretAt(nums, j); // end of numerator
+        j++;
+        while (j < _tokens.length && _tokens[j].kind != 3) {
+          caretAt(dens, j);
+          dens.add(_tokenWidget(j, size: 20, h: 26));
+          j++;
+        }
+        caretAt(dens, j); // end of denominator
+        out.add(_fracWidget(nums, dens));
+        i = j + 1;
+      } else {
+        out.add(_tokenWidget(i));
+        i++;
+      }
     }
+    caretAt(out, _tokens.length);
     return out;
   }
 
-  Widget _tokenWidget(int i) {
+  Widget _fracSlot(List<Widget> items) {
+    final hasToken = items.any((w) => w is! _Caret);
+    return Container(
+      constraints: const BoxConstraints(minWidth: 14, minHeight: 26),
+      alignment: Alignment.center,
+      decoration: hasToken
+          ? null
+          : BoxDecoration(border: Border.all(color: _ink, width: 1)),
+      child: Row(mainAxisSize: MainAxisSize.min, children: items),
+    );
+  }
+
+  Widget _fracWidget(List<Widget> nums, List<Widget> dens) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 3),
+      child: IntrinsicWidth(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Center(child: _fracSlot(nums)),
+            Container(height: 2, color: _ink),
+            Center(child: _fracSlot(dens)),
+          ],
+        ),
+      ),
+    );
+  }
+  Widget _tokenWidget(int i, {double size = 28, double h = 40}) {
     final selected = _sel == i;
     return GestureDetector(
       key: selected ? _focusKey : null,
       behavior: HitTestBehavior.opaque,
       onTap: () => _tapToken(i),
       child: Container(
-        height: 40,
+        height: h,
         alignment: Alignment.center,
         padding: const EdgeInsets.symmetric(horizontal: 2),
         color: selected ? _ink : Colors.transparent,
         child: _markup(
           _tokens[i].show,
-          size: 28,
+          size: size,
           color: selected ? _lcd : _ink,
           weight: FontWeight.w500,
           family: 'monospace',
@@ -429,6 +552,7 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
       ),
     );
   }
+
 
   Widget _buildResult() {
     const style =
@@ -564,7 +688,8 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
               bg: _keyPurple, fg: Colors.white, font: 18),
         ]),
         _row(4, [
-          _fn('(−)', const _Tk('−', '−')),
+          _key('a⁄b', _fraction,
+              bg: _keyDark, fg: Colors.white, font: 17),
           _fn('(', const _Tk('(', '('), font: 20),
           _fn(')', const _Tk(')', ')'), font: 20),
           _fn('π', const _Tk('π', 'π'), font: 20),
