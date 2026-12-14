@@ -445,6 +445,8 @@ class ExactForm {
           a ~/= g;
           d ~/= g;
           if (a <= 50 && (x - a * math.sqrt(m) / d).abs() <= tol) {
+            // a√m / m  ==  a / √m   (e.g. √2/2 -> 1/√2, √3/3 -> 1/√3)
+            if (d == m) return ExactForm(sign, '$a', '√$m');
             return ExactForm(sign, a == 1 ? '√$m' : '$a√$m', '$d');
           }
         }
