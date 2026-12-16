@@ -17,7 +17,7 @@ workflows:
 
       - name: Build APK (release)
         script: |
-          flutter build apk --release --obfuscate --split-debug-info=build/symbols
+          flutter build apk --release --obfuscate --split-debug-info=build/symbols --target-platform android-arm,android-arm64
 
     artifacts:
       - build/**/outputs/**/*.apk
