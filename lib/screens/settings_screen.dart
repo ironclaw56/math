@@ -1,10 +1,25 @@
 import 'package:flutter/material.dart';
 import '../services/app_state.dart';
+import '../services/notification_service.dart';
 
-/// Settings page: dark mode toggle plus placeholders for future
-/// preferences (notifications, download quality, etc.).
-class SettingsScreen extends StatelessWidget {
+/// Settings page: dark mode, offline info and study reminders toggle.
+class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
+
+  @override
+  State<SettingsScreen> createState() => _SettingsScreenState();
+}
+
+class _SettingsScreenState extends State<SettingsScreen> {
+  bool _notifOn = true;
+
+  @override
+  void initState() {
+    super.initState();
+    NotificationService.isEnabled().then((v) {
+      if (mounted) setState(() => _notifOn = v);
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -31,28 +46,14 @@ class SettingsScreen extends StatelessWidget {
                 subtitle: const Text('All content is available offline'),
                 trailing: Switch(value: true, onChanged: (_) {}),
               ),
-              const ListTile(
-                leading: Icon(Icons.notifications_outlined),
-                title: Text('Notifications'),
-                subtitle: Text('Coming soon'),
-                enabled: false,
-              ),
-              ListTile(
-                leading: const Icon(Icons.star_border_rounded),
-                title: const Text('Rate App'),
-                onTap: () {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('Thanks for your support!')),
-                  );
-                },
-              ),
-              ListTile(
-                leading: const Icon(Icons.ios_share_rounded),
-                title: const Text('Share App'),
-                onTap: () {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('Share coming soon')),
-                  );
+              SwitchListTile(
+                secondary: const Icon(Icons.notifications_outlined),
+                title: const Text('Study Reminders'),
+                subtitle: const Text('Two gentle reminders per week'),
+                value: _notifOn,
+                onChanged: (v) async {
+                  setState(() => _notifOn = v);
+                  await NotificationService.setEnabled(v);
                 },
               ),
             ],
