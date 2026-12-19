@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'services/app_theme.dart';
 import 'services/app_state.dart';
 import 'screens/home_screen.dart';
+import 'services/notification_service.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -12,9 +13,12 @@ void main() async {
     DeviceOrientation.portraitUp,
     DeviceOrientation.portraitDown,
   ]);
+
+  await NotificationService.init();
+  await NotificationService.scheduleWeekly();
+
   runApp(const MathLearningApp());
 }
-
 class MathLearningApp extends StatelessWidget {
   const MathLearningApp({super.key});
 
