@@ -14,13 +14,21 @@ void main() async {
     DeviceOrientation.portraitDown,
   ]);
 
-  await NotificationService.init();
-  if (await NotificationService.isEnabled()) {
-    await NotificationService.scheduleWeekly();
-  }
-
   runApp(const MathLearningApp());
+  _setupNotifications();
 }
+
+Future<void> _setupNotifications() async {
+  try {
+    await NotificationService.init();
+    if (await NotificationService.isEnabled()) {
+      await NotificationService.scheduleWeekly();
+    }
+  } catch (e) {
+    debugPrint('Notification setup failed: $e');
+  }
+}
+
 class MathLearningApp extends StatelessWidget {
   const MathLearningApp({super.key});
 
