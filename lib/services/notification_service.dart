@@ -2,6 +2,7 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:timezone/data/latest_all.dart' as tz;
 import 'package:timezone/timezone.dart' as tz;
+import 'package:shared_preferences/shared_preferences.dart';
 
 class NotificationService {
   static final _plugin = FlutterLocalNotificationsPlugin();
@@ -58,6 +59,20 @@ class NotificationService {
         androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
         matchDateTimeComponents: DateTimeComponents.dayOfWeekAndTime,
       );
+    }
+  }
+    static Future<bool> isEnabled() async {
+    final p = await SharedPreferences.getInstance();
+    return p.getBool('notifications_enabled') ?? true;
+  }
+
+  static Future<void> setEnabled(bool value) async {
+    final p = await SharedPreferences.getInstance();
+    await p.setBool('notifications_enabled', value);
+    if (value) {
+      await scheduleWeekly();
+    } else {
+      await cancelAll();
     }
   }
 
