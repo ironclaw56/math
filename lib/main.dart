@@ -15,7 +15,9 @@ void main() async {
   ]);
 
   await NotificationService.init();
-  await NotificationService.scheduleWeekly();
+  if (await NotificationService.isEnabled()) {
+    await NotificationService.scheduleWeekly();
+  }
 
   runApp(const MathLearningApp());
 }
