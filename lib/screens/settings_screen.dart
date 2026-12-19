@@ -40,11 +40,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 onChanged: (value) => AppState.instance.toggleDarkMode(value),
               ),
               const Divider(),
-              ListTile(
-                leading: const Icon(Icons.download_outlined),
-                title: const Text('Offline Support'),
-                subtitle: const Text('All content is available offline'),
-                trailing: Switch(value: true, onChanged: (_) {}),
+              const ListTile(
+                leading: Icon(Icons.download_outlined),
+                title: Text('Offline Support'),
+                subtitle: Text('All content is available offline'),
               ),
               SwitchListTile(
                 secondary: const Icon(Icons.notifications_outlined),
