@@ -28,10 +28,10 @@ class HomeCard extends StatelessWidget {
   });
 
   Widget _leadingIcon() {
-    if (!iconTile) return Icon(icon, size: 44, color: colors.first);
+    if (!iconTile) return Icon(icon, size: 36, color: colors.first);
     return Container(
-      width: 44,
-      height: 44,
+      width: 36,
+      height: 36,
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(12),
         gradient: LinearGradient(
@@ -40,7 +40,7 @@ class HomeCard extends StatelessWidget {
           end: Alignment.bottomRight,
         ),
       ),
-      child: Icon(icon, color: Colors.white, size: 28),
+      child: Icon(icon, color: Colors.white, size: 23),
     );
   }
 
@@ -76,7 +76,7 @@ class HomeCard extends StatelessWidget {
                 child: CustomPaint(painter: _SwooshPainter(colors)),
               ),
               Padding(
-                padding: const EdgeInsets.fromLTRB(16, 14, 12, 12),
+                padding: const EdgeInsets.fromLTRB(14, 12, 12, 10),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -106,7 +106,7 @@ class HomeCard extends StatelessWidget {
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
-                        fontSize: 19,
+                        fontSize: 17,
                         height: 1.1,
                         fontWeight: FontWeight.w800,
                         color: navy,
@@ -114,7 +114,7 @@ class HomeCard extends StatelessWidget {
                     ),
                     const SizedBox(height: 2),
                     Text(subtitle, style: TextStyle(fontSize: 13, color: grey)),
-                    const SizedBox(height: 8),
+                    const SizedBox(height: 4),
                     Row(
                       children: [
                         Text(
@@ -130,8 +130,8 @@ class HomeCard extends StatelessWidget {
                             size: 20, color: blue),
                         const Spacer(),
                         Container(
-                          width: 32,
-                          height: 32,
+                          width: 28,
+                          height: 28,
                           decoration: BoxDecoration(
                             shape: BoxShape.circle,
                             color: isDark

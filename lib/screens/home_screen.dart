@@ -365,7 +365,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     crossAxisCount: 2,
                     mainAxisSpacing: 16,
                     crossAxisSpacing: 16,
-                    mainAxisExtent: 180,
+                    mainAxisExtent: 160,
                   ),
                   delegate: SliverChildListDelegate([
                     ...classMeta.map(
@@ -526,7 +526,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     Text(
                       'Absolute',
                       style: TextStyle(
-                        fontSize: 42,
+                        fontSize: 32,
                         height: 1.05,
                         fontWeight: FontWeight.w800,
                         color: navy,
@@ -535,7 +535,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     Text(
                       'Mathematic',
                       style: TextStyle(
-                        fontSize: 42,
+                        fontSize: 32,
                         height: 1.05,
                         fontWeight: FontWeight.w800,
                         color: blue,
