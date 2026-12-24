@@ -8,7 +8,7 @@ class CalcException implements Exception {
   String toString() => message;
 }
 
-enum _T { number, op, open, close, func }
+enum _T { number, variable, op, open, close, comma, func }
 
 class _Tok {
   final _T type;
@@ -31,6 +31,9 @@ class CalcEngine {
     ['ln', 'ln'],
     ['√', 'sqrt'],
     ['∛', 'cbrt'],
+    ['root', 'root'], // root(n,value)
+    ['int', 'int'], // int(lower,upper,f(x))
+    ['der', 'der'], // der(f(x),point)
   ];
 
   /// Evaluates [source]. Throws [CalcException] on any error.
@@ -123,6 +126,16 @@ class CalcEngine {
         i++;
         continue;
       }
+      if (c == 'x') {
+        toks.add(const _Tok(_T.variable));
+        i++;
+        continue;
+      }
+      if (c == ',') {
+        toks.add(const _Tok(_T.comma));
+        i++;
+        continue;
+      }
       String? op;
       if (c == '+') {
         op = '+';
@@ -132,7 +145,7 @@ class CalcEngine {
         op = '*';
       } else if (c == '÷' || c == '/') {
         op = '/';
-      } else if (c == '^' || c == '!' || c == '%') {
+      } else if ('^!%°CP'.contains(c)) {
         op = c;
       }
       if (op != null) {
@@ -140,13 +153,13 @@ class CalcEngine {
         i++;
         continue;
       }
-      if (c == '(') {
-        toks.add(const _Tok(_T.open));
+      if (c == '(' || c == '[') {
+        toks.add(_Tok(_T.open, text: c));
         i++;
         continue;
       }
-      if (c == ')') {
-        toks.add(const _Tok(_T.close));
+      if (c == ')' || c == ']') {
+        toks.add(_Tok(_T.close, text: c));
         i++;
         continue;
       }
@@ -158,8 +171,10 @@ class CalcEngine {
 
 class _Parser {
   final List<_Tok> toks;
-  final bool degrees;
+  bool degrees;
   int pos = 0;
+  double? x; // value of x, only set inside ∫ and d/dx
+  int _evals = 0;
 
   _Parser(this.toks, this.degrees);
 
@@ -173,7 +188,10 @@ class _Parser {
   bool get _startsPrimary {
     final t = _peek;
     return t != null &&
-        (t.type == _T.number || t.type == _T.open || t.type == _T.func);
+        (t.type == _T.number ||
+            t.type == _T.variable ||
+            t.type == _T.open ||
+            t.type == _T.func);
   }
 
   double parseAll() {
@@ -193,14 +211,25 @@ class _Parser {
     return v;
   }
 
-  // term := unary (('*' | '/' | implicit) unary)*
-  double _term() {
+  // comb := unary (('C' | 'P') unary)*      (nCr and nPr, before × ÷)
+  double _comb() {
     var v = _unary();
+    while (_isOp('C') || _isOp('P')) {
+      final choose = _peek!.text == 'C';
+      pos++;
+      v = _combine(v, _unary(), choose);
+    }
+    return v;
+  }
+
+  // term := comb (('*' | '/' | implicit) comb)*
+  double _term() {
+    var v = _comb();
     while (true) {
       if (_isOp('*') || _isOp('/')) {
         final div = _peek!.text == '/';
         pos++;
-        final r = _unary();
+        final r = _comb();
         if (div) {
           if (r == 0) throw const CalcException('Cannot divide by zero');
           v = v / r;
@@ -208,7 +237,7 @@ class _Parser {
           v = v * r;
         }
       } else if (_startsPrimary) {
-        v = v * _unary(); // implicit multiplication: 2π, 3(4+1), 2sin(30)
+        v = v * _comb(); // implicit multiplication: 2π, 3(4+1), 2sin(30)
       } else {
         break;
       }
@@ -239,12 +268,15 @@ class _Parser {
     return base;
   }
 
-  // postfix := primary ('!' | '%')*
+  // postfix := primary ('!' | '%' | '°')*
   double _postfix() {
     var v = _primary();
-    while (_isOp('!') || _isOp('%')) {
+    while (_isOp('!') || _isOp('%') || _isOp('°')) {
       if (_peek!.text == '!') {
         v = _factorial(v);
+      } else if (_peek!.text == '°') {
+        // an angle given in degrees, converted to the current angle mode
+        if (!degrees) v = v * math.pi / 180;
       } else {
         v = v / 100;
       }
@@ -259,9 +291,15 @@ class _Parser {
     switch (t.type) {
       case _T.number:
         return t.value;
+      case _T.variable:
+        final value = x;
+        if (value == null) {
+          throw const CalcException('x only works in ∫ or d/dx');
+        }
+        return value;
       case _T.open:
         final v = _expr();
-        _closeParen();
+        _closeParen(t.text == '[' ? ']' : ')');
         return v;
       case _T.func:
         final n = _peek;
@@ -269,26 +307,164 @@ class _Parser {
           throw const CalcException('Syntax Error');
         }
         pos++;
-        final x = _expr();
+        if (t.text == 'int') return _integral();
+        if (t.text == 'der') return _derivative();
+        if (t.text == 'root') {
+          final index = _expr();
+          _comma();
+          final value = _expr();
+          _closeParen();
+          return _root(index, value);
+        }
+        final arg = _expr();
         _closeParen();
-        return _applyFunc(t.text, x);
+        return _applyFunc(t.text, arg);
       default:
         throw const CalcException('Syntax Error');
     }
   }
 
   // A missing ')' at the very end is closed automatically.
-  void _closeParen() {
+  void _closeParen([String bracket = ')']) {
     final t = _peek;
     if (t == null) return;
-    if (t.type == _T.close) {
+    if (t.type == _T.close && t.text == bracket) {
       pos++;
       return;
     }
     throw const CalcException('Syntax Error');
   }
 
+  void _comma() {
+    if (_peek?.type != _T.comma) throw const CalcException('Syntax Error');
+    pos++;
+  }
+
+  // ---- calculus (numerical) ---------------------------------------------
+
+  /// Value of the expression starting at [start] when x = [at].
+  /// Calculus always uses radians.
+  double _f(int start, double at) {
+    if (++_evals > 200000) throw const CalcException('Math Error');
+    final oldX = x;
+    final oldDegrees = degrees;
+    x = at;
+    degrees = false;
+    pos = start;
+    final y = _expr();
+    x = oldX;
+    degrees = oldDegrees;
+    if (!y.isFinite) throw const CalcException('Math Error');
+    return y;
+  }
+
+  // Removes numerical noise and snaps to a simple fraction (e.g. 1/3).
+  double _tidy(double v) {
+    if (v.abs() < 1e-10) return 0;
+    final tol = 1e-10 * math.max(1.0, v.abs());
+    for (var q = 1; q <= 1000; q++) {
+      final p = (v * q).roundToDouble();
+      if ((v - p / q).abs() <= tol) return p / q;
+    }
+    return double.parse(v.toStringAsPrecision(10));
+  }
+
+  double _integral() {
+    final a = _expr();
+    _comma();
+    final b = _expr();
+    _comma();
+    final start = pos;
+    const parts = 16;
+    final h = (b - a) / parts;
+    var sum = 0.0;
+    var end = start;
+    for (var i = 0; i < parts; i++) {
+      final lo = a + i * h;
+      final hi = lo + h;
+      final fl = _f(start, lo);
+      end = pos;
+      final fm = _f(start, (lo + hi) / 2);
+      final fh = _f(start, hi);
+      final whole = (hi - lo) / 6 * (fl + 4 * fm + fh);
+      sum += _simpson(start, lo, hi, fl, fm, fh, whole, 1e-11, 30);
+    }
+    pos = end;
+    _closeParen();
+    return _tidy(sum);
+  }
+
+  // Adaptive Simpson's rule.
+  double _simpson(int start, double a, double b, double fa, double fm,
+      double fb, double whole, double tol, int depth) {
+    final m = (a + b) / 2;
+    final flm = _f(start, (a + m) / 2);
+    final frm = _f(start, (m + b) / 2);
+    final left = (m - a) / 6 * (fa + 4 * flm + fm);
+    final right = (b - m) / 6 * (fm + 4 * frm + fb);
+    final diff = left + right - whole;
+    if (diff.abs() <= 15 * tol) return left + right + diff / 15;
+    if (depth == 0) {
+      if (diff.abs() > 1e-8) throw const CalcException('Math Error');
+      return left + right;
+    }
+    return _simpson(start, a, m, fa, flm, fm, left, tol / 2, depth - 1) +
+        _simpson(start, m, b, fm, frm, fb, right, tol / 2, depth - 1);
+  }
+
+  double _derivative() {
+    // the point comes after f(x) in the source, so read it first
+    final start = pos;
+    var depth = 0;
+    while (pos < toks.length) {
+      final type = toks[pos].type;
+      if (type == _T.open) depth++;
+      if (type == _T.close) depth--;
+      if (type == _T.comma && depth == 0) break;
+      // commas of a nested root/∫ are inside its brackets
+      pos++;
+    }
+    _comma();
+    final at = _expr();
+    _closeParen();
+    final end = pos;
+    final h = 1e-3 * math.max(1.0, at.abs());
+    double slope(double d) =>
+        (_f(start, at + d) - _f(start, at - d)) / (2 * d);
+    _f(start, at); // f must exist at the point, and be valid syntax
+    if (toks[pos].type != _T.comma) throw const CalcException('Syntax Error');
+    final result = (4 * slope(h / 2) - slope(h)) / 3;
+    pos = end;
+    return _tidy(result);
+  }
+
   // ---- maths helpers ----------------------------------------------------
+
+  double _combine(double n, double r, bool choose) {
+    if (n < 0 || r < 0 || r > n || n != n.floorToDouble() ||
+        r != r.floorToDouble() || n > 10000) {
+      throw const CalcException('Math Error');
+    }
+    final k = choose && r > n - r ? n - r : r;
+    var v = 1.0;
+    for (var i = 1; i <= k; i++) {
+      v *= n - k + i;
+      if (choose) v /= i;
+      if (!v.isFinite) throw const CalcException('Math Error');
+    }
+    return v.roundToDouble();
+  }
+
+  double _root(double n, double v) {
+    final odd = n == n.roundToDouble() && n.abs() % 2 == 1;
+    if (n == 0 || (v < 0 && !odd) || (v == 0 && n < 0)) {
+      throw const CalcException('Math Error');
+    }
+    var r = math.pow(v.abs(), 1 / n).toDouble();
+    if (v < 0) r = -r;
+    final near = r.roundToDouble();
+    return math.pow(near, n) == v ? near : r;
+  }
 
   // a ± b, but if the result is only floating-point noise, return 0
   // (so 0.1+0.2-0.3 = 0 and log(1000)-3 = 0).
