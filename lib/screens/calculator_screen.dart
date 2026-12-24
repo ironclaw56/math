@@ -17,10 +17,23 @@ class _Tk {
   final String show;
   final String eng;
   final bool op;
-  /// 0 = normal, 1 = fraction start, 2 = fraction middle line, 3 = fraction end
+  /// 0 = normal, 1 = template start, 2 = next box, 3 = template end
   final int kind;
-  const _Tk(this.show, this.eng, {this.op = false, this.kind = 0});
+  /// For template starts: 'frac', 'root', 'int' or 'der'
+  final String tpl;
+  const _Tk(this.show, this.eng,
+      {this.op = false, this.kind = 0, this.tpl = ''});
 }
+
+/// Engine text of each template: [start, between boxes..., end].
+/// Box order: frac = top, bottom | root = index, value
+/// int = lower, upper, f(x) | der = f(x), point
+const _templates = <String, List<String>>{
+  'frac': ['((', ')÷(', '))'],
+  'root': ['root(', ',', ')'],
+  'int': ['int(', ',', ',', ')'],
+  'der': ['der(', ',', ')'],
+};
 
 Widget _markup(
   String s, {
@@ -73,7 +86,6 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
   ExactForm? _exact;
   bool _showDecimal = false;
   final List<List<_Tk>> _history = [];
-  int _hIdx = 0;
   final ScrollController _scroll = ScrollController();
   final GlobalKey _focusKey = GlobalKey();
 
@@ -169,46 +181,86 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
         _caret = _sel!;
         _sel = null;
       } else if (_caret > 0) {
-        if (_tokens[_caret - 1].kind != 0) {
-          _caret = _removeFraction(_caret - 1);
-        } else {
+        final prev = _tokens[_caret - 1];
+        if (prev.kind == 0) {
           _tokens.removeAt(_caret - 1);
           _caret--;
+        } else {
+          final open = _openOf(_caret - 1);
+          final marks = _marks(open);
+          final empty = marks.last - open == marks.length - 1;
+          if (empty || prev.kind == 1 || _tokens[open].tpl == 'frac') {
+            _removeTemplate(open);
+          } else {
+            _caret--; // step back into the box
+          }
         }
       }
       _shift = false;
     });
     _scrollToFocus();
   }
-   /// Removes the fraction layout around marker [idx] but keeps its contents.
-  /// Returns the new caret position.
-  int _removeFraction(int idx) {
-    var o = idx;
-    while (_tokens[o].kind != 1) {
-      o--;
+
+  /// Index of the start marker of the template that marker [i] belongs to.
+  int _openOf(int i) {
+    if (_tokens[i].kind == 1) return i;
+    var depth = 0;
+    for (var j = i - 1; j >= 0; j--) {
+      final k = _tokens[j].kind;
+      if (k == 3) depth++;
+      if (k == 1) {
+        if (depth == 0) return j;
+        depth--;
+      }
     }
-    var m = o + 1;
-    while (_tokens[m].kind != 2) {
-      m++;
+    return 0;
+  }
+
+  /// Positions of the "next box" markers and the end marker of the
+  /// template starting at [open].
+  List<int> _marks(int open) {
+    final out = <int>[];
+    var depth = 0;
+    for (var j = open + 1; j < _tokens.length; j++) {
+      final k = _tokens[j].kind;
+      if (k == 1) depth++;
+      if (k == 2 && depth == 0) out.add(j);
+      if (k == 3) {
+        if (depth == 0) {
+          out.add(j);
+          break;
+        }
+        depth--;
+      }
     }
-    var c = m + 1;
-    while (c < _tokens.length && _tokens[c].kind != 3) {
-      c++;
-    }
-    if (c < _tokens.length) _tokens.removeAt(c);
-    _tokens.removeAt(m);
-    _tokens.removeAt(o);
-    return m - 1;
+    return out;
+  }
+
+  /// Removes a template but keeps its main contents
+  /// (both parts of a fraction, the value under a root, or f(x)).
+  void _removeTemplate(int open) {
+    final marks = _marks(open);
+    final bounds = [open, ...marks];
+    List<_Tk> box(int n) => _tokens.sublist(bounds[n] + 1, bounds[n + 1]);
+    final keep = switch (_tokens[open].tpl) {
+      'frac' => [...box(0), ...box(1)],
+      'root' => box(1),
+      'int' => box(2),
+      _ => box(0),
+    };
+    _tokens.replaceRange(open, marks.last + 1, keep);
+    _caret = open + keep.length;
   }
 
   bool _isNumTok(_Tk t) =>
       t.kind == 0 &&
       (t.eng == 'Ans' ||
+          t.eng == 'x' ||
           t.eng == 'π' ||
           t.eng == 'e' ||
           (t.eng.length == 1 && '0123456789.'.contains(t.eng)));
 
-  void _fraction() {
+  void _template(String name) {
     setState(() {
       if (_isError) {
         _isError = false;
@@ -216,29 +268,36 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
       }
       if (_justEvaluated) {
         _enterEdit();
+        _sel = null;
         _tokens.clear();
-        _tokens.add(const _Tk('Ans', 'Ans'));
-        _caret = 1;
+        _caret = 0;
+        if (name == 'frac') {
+          _tokens.add(const _Tk('Ans', 'Ans'));
+          _caret = 1;
+        }
       }
       if (_sel != null) {
         _caret = _sel! + 1;
         _sel = null;
       }
-      // already inside a fraction? (nested fractions are not supported)
-      for (var i = _caret - 1; i >= 0; i--) {
-        final k = _tokens[i].kind;
-        if (k == 3) break;
-        if (k == 1 || k == 2) return;
-      }
       var s = _caret;
-      while (s > 0 && _isNumTok(_tokens[s - 1])) {
-        s--;
+      // a fraction takes the number before the cursor as its top
+      if (name == 'frac') {
+        while (s > 0 && _isNumTok(_tokens[s - 1])) {
+          s--;
+        }
       }
-      final c = _caret;
-      _tokens.insert(c, const _Tk('', '))', kind: 3));
-      _tokens.insert(c, const _Tk('', ')÷(', kind: 2));
-      _tokens.insert(s, const _Tk('', '((', kind: 1));
-      _caret = c + 2; // inside the denominator
+      final numerator = _tokens.sublist(s, _caret);
+      final eng = _templates[name]!;
+      final items = <_Tk>[
+        _Tk('', eng.first, kind: 1, tpl: name),
+        ...numerator,
+        for (var i = 1; i < eng.length - 1; i++) _Tk('', eng[i], kind: 2),
+        _Tk('', eng.last, kind: 3),
+      ];
+      _tokens.replaceRange(s, _caret, items);
+      // cursor: first box, or the bottom of a filled fraction
+      _caret = s + 1 + (numerator.isEmpty ? 0 : numerator.length + 1);
       _shift = false;
     });
     _scrollToFocus();
@@ -251,7 +310,6 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
       _sel = null;
       _shift = false;
       _enterEdit();
-      _hIdx = _history.length;
     });
   }
 
@@ -287,20 +345,88 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
     _scrollToFocus();
   }
 
-  void _historyStep(int dir) {
-    if (_history.isEmpty) return;
+  /// Up / down arrow: moves between the boxes of a fraction, root, ∫ or d/dx.
+  /// Outside them, up goes to the start and down to the end.
+  void _vertical(bool up) {
     setState(() {
       _enterEdit();
-      var idx = _hIdx + dir;
-      if (idx < 0) idx = 0;
-      if (idx > _history.length) idx = _history.length;
-      _hIdx = idx;
-      _tokens.clear();
-      if (idx < _history.length) _tokens.addAll(_history[idx]);
-      _caret = _tokens.length;
       _sel = null;
+      var depth = 0;
+      for (var i = _caret - 1; i >= 0; i--) {
+        final k = _tokens[i].kind;
+        if (k == 3) depth++;
+        if (k != 1) continue;
+        if (depth > 0) {
+          depth--;
+          continue;
+        }
+        final bounds = [i, ..._marks(i)];
+        var box = 0;
+        while (_caret > bounds[box + 1]) {
+          box++;
+        }
+        final target = switch (_tokens[i].tpl) {
+          'int' => up ? 1 : 0, // upper : lower limit
+          _ => up ? 0 : 1,
+        };
+        if (target != box) {
+          _caret = bounds[target + 1];
+          return;
+        }
+        // already at the top/bottom: try the template around this one
+      }
+      _caret = up ? 0 : _tokens.length;
     });
     _scrollToFocus();
+  }
+
+  void _showHistory() {
+    setState(() => _sel = null);
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: _lcd,
+      builder: (sheet) => SafeArea(
+        child: _history.isEmpty
+            ? const Padding(
+                padding: EdgeInsets.all(32),
+                child: Text('No history yet',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(color: _ink, fontSize: 16)),
+              )
+            : ListView.separated(
+                shrinkWrap: true,
+                padding: const EdgeInsets.all(12),
+                itemCount: _history.length,
+                separatorBuilder: (_, __) => const Divider(height: 1),
+                itemBuilder: (_, n) {
+                  final item = _history[_history.length - 1 - n];
+                  return InkWell(
+                    onTap: () {
+                      Navigator.pop(sheet);
+                      setState(() {
+                        _enterEdit();
+                        _sel = null;
+                        _tokens
+                          ..clear()
+                          ..addAll(item);
+                        _caret = _tokens.length;
+                      });
+                      _scrollToFocus();
+                    },
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 10),
+                      child: SingleChildScrollView(
+                        scrollDirection: Axis.horizontal,
+                        child: IgnorePointer(
+                          child: Row(children: _preview(item)),
+                        ),
+                      ),
+                    ),
+                  );
+                },
+              ),
+      ),
+    );
   }
 
   String _src(List<_Tk> l) => l.map((t) => t.eng).join();
@@ -323,7 +449,6 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
           _history.add(List<_Tk>.from(_tokens));
           if (_history.length > 30) _history.removeAt(0);
         }
-        _hIdx = _history.length;
       } on CalcException catch (e) {
         _isError = true;
         _errorText = e.message;
@@ -390,9 +515,9 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
                   ],
                 ),
                 const SizedBox(height: 8),
-                Expanded(flex: 9, child: _buildLcd()),
+                Expanded(flex: 11, child: _buildLcd()),
                 const SizedBox(height: 6),
-                Expanded(flex: 22, child: _buildKeypad()),
+                Expanded(flex: 25, child: _buildKeypad()),
               ],
             ),
           ),
@@ -427,29 +552,44 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
               if (_shift) _badge('S'),
               _badge(_degrees ? 'D' : 'R'),
               const Spacer(),
-              const Text('Math',
-                  style: TextStyle(
-                      fontSize: 11,
-                      color: _ink,
-                      fontWeight: FontWeight.w600)),
+              InkWell(
+                onTap: _showHistory,
+                child: Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  decoration: BoxDecoration(
+                    border: Border.all(color: _ink),
+                    borderRadius: BorderRadius.circular(5),
+                  ),
+                  child: const Text('HISTORY',
+                      style: TextStyle(
+                          fontSize: 11,
+                          color: _ink,
+                          fontWeight: FontWeight.w700)),
+                ),
+              ),
             ],
           ),
-          SizedBox(
-            height: 66,
+          Expanded(
+            flex: 3,
             child: GestureDetector(
               behavior: HitTestBehavior.translucent,
               onTap: _tapBlank,
               child: SingleChildScrollView(
                 controller: _scroll,
                 scrollDirection: Axis.horizontal,
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.center,
-                  children: [..._exprChildren(), const SizedBox(width: 16)],
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Row(
+                    children: [..._exprChildren(), const SizedBox(width: 16)],
+                  ),
                 ),
               ),
             ),
           ),
           Expanded(
+            flex: 2,
             child: Align(
               alignment: Alignment.bottomRight,
               child: FittedBox(
@@ -464,73 +604,153 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
     );
   }
 
-  List<Widget> _exprChildren() {
-    final showCaret = !_justEvaluated && _sel == null;
-    final out = <Widget>[];
+  List<Widget> _exprChildren() => _range(0, _tokens.length, 28, 40, true);
 
-    void caretAt(List<Widget> list, int i) {
-      if (showCaret && _caret == i) list.add(_Caret(key: _focusKey));
-    }
-
-    var i = 0;
-    while (i < _tokens.length) {
-      caretAt(out, i);
-      if (_tokens[i].kind == 1) {
-        final nums = <Widget>[];
-        final dens = <Widget>[];
-        var j = i + 1;
-        while (j < _tokens.length && _tokens[j].kind != 2) {
-          caretAt(nums, j);
-          nums.add(_tokenWidget(j, size: 20, h: 26));
-          j++;
-        }
-        caretAt(nums, j); // end of numerator
-        j++;
-        while (j < _tokens.length && _tokens[j].kind != 3) {
-          caretAt(dens, j);
-          dens.add(_tokenWidget(j, size: 20, h: 26));
-          j++;
-        }
-        caretAt(dens, j); // end of denominator
-        out.add(_fracWidget(nums, dens));
-        i = j + 1;
-      } else {
-        out.add(_tokenWidget(i));
-        i++;
-      }
-    }
-    caretAt(out, _tokens.length);
+  /// Read-only drawing of a saved expression (for the history list).
+  List<Widget> _preview(List<_Tk> item) {
+    final saved = List<_Tk>.from(_tokens);
+    _tokens
+      ..clear()
+      ..addAll(item);
+    final out = _range(0, _tokens.length, 24, 34, false);
+    _tokens
+      ..clear()
+      ..addAll(saved);
     return out;
   }
 
-  Widget _fracSlot(List<Widget> items) {
-    final hasToken = items.any((w) => w is! _Caret);
-    return Container(
-      constraints: const BoxConstraints(minWidth: 14, minHeight: 26),
-      alignment: Alignment.center,
-      decoration: hasToken
-          ? null
-          : BoxDecoration(border: Border.all(color: _ink, width: 1)),
-      child: Row(mainAxisSize: MainAxisSize.min, children: items),
-    );
+  /// Widgets for tokens [from, to), with the cursor in its place.
+  List<Widget> _range(int from, int to, double size, double h, bool edit) {
+    final showCaret = edit && !_justEvaluated && _sel == null;
+    final out = <Widget>[];
+    var i = from;
+    while (i < to) {
+      if (showCaret && _caret == i) out.add(_Caret(key: _focusKey));
+      if (_tokens[i].kind == 1) {
+        final bounds = [i, ..._marks(i)];
+        out.add(_templateWidget(bounds, size, edit));
+        i = bounds.last + 1;
+      } else {
+        out.add(_tokenWidget(i, size: size, h: h));
+        i++;
+      }
+    }
+    if (showCaret && _caret == to) out.add(_Caret(key: _focusKey));
+    return out;
   }
 
-  Widget _fracWidget(List<Widget> nums, List<Widget> dens) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 3),
-      child: IntrinsicWidth(
-        child: Column(
+  /// One box of a template; dashed-look border while it is empty.
+  Widget _box(List<int> bounds, int n, double size, bool edit) {
+    final from = bounds[n] + 1;
+    final to = bounds[n + 1];
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: () {
+        setState(() {
+          _enterEdit();
+          _sel = null;
+          _caret = to;
+        });
+      },
+      child: Container(
+        constraints: BoxConstraints(minWidth: 18, minHeight: size + 4),
+        alignment: Alignment.center,
+        decoration: from == to
+            ? BoxDecoration(border: Border.all(color: _ink, width: 1))
+            : null,
+        child: Row(
           mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Center(child: _fracSlot(nums)),
-            Container(height: 2, color: _ink),
-            Center(child: _fracSlot(dens)),
-          ],
+          children: _range(from, to, size, size + 6, edit),
         ),
       ),
     );
   }
+
+  Widget _sym(String t, double size) => Text(t,
+      style: TextStyle(
+          fontSize: size,
+          color: _ink,
+          fontFamily: 'monospace',
+          height: 1.0));
+
+  Widget _templateWidget(List<int> b, double size, bool edit) {
+    final small = size > 22 ? 20.0 : 16.0;
+    Widget body;
+    switch (_tokens[b.first].tpl) {
+      case 'frac':
+        body = IntrinsicWidth(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Center(child: _box(b, 0, small, edit)),
+              Container(height: 2, color: _ink),
+              Center(child: _box(b, 1, small, edit)),
+            ],
+          ),
+        );
+      case 'root':
+        body = Row(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            Padding(
+              padding: EdgeInsets.only(bottom: size * 0.6),
+              child: _box(b, 0, 16, edit),
+            ),
+            _sym('√', size + 6),
+            Container(
+              padding: const EdgeInsets.only(top: 2, left: 2, right: 2),
+              decoration: const BoxDecoration(
+                  border: Border(top: BorderSide(color: _ink, width: 2))),
+              child: _box(b, 1, size, edit),
+            ),
+          ],
+        );
+      case 'int':
+        body = Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                _box(b, 1, 16, edit), // upper limit
+                _sym('∫', size + 8),
+                _box(b, 0, 16, edit), // lower limit
+              ],
+            ),
+            const SizedBox(width: 4),
+            _box(b, 2, size, edit),
+            _sym(' dx', size),
+          ],
+        );
+      default: // d/dx
+        body = Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                _sym('d', small),
+                Container(width: 26, height: 2, color: _ink),
+                _sym('dx', small),
+              ],
+            ),
+            _sym('(', size + 6),
+            _box(b, 0, size, edit),
+            _sym(')', size + 6),
+            const SizedBox(width: 4),
+            _sym('x=', small),
+            _box(b, 1, small, edit),
+          ],
+        );
+    }
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 3),
+      child: body,
+    );
+  }
+
   Widget _tokenWidget(int i, {double size = 28, double h = 40}) {
     final selected = _sel == i;
     return GestureDetector(
@@ -681,29 +901,48 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
           _key(_degrees ? 'DEG' : 'RAD',
               () => setState(() => _degrees = !_degrees),
               bg: _keyPurple, fg: Colors.white, font: 14),
-          Expanded(flex: 3, child: _replayPad()),
+          Expanded(flex: 3, child: _arrowPad()),
           _key('S↔D', _toggleSD,
               bg: _keyPurple, fg: Colors.white, font: 13),
           _key('%', () => _press(const _Tk('%', '%', op: true)),
               bg: _keyPurple, fg: Colors.white, font: 18),
         ]),
         _row(4, [
-          _key('a⁄b', _fraction,
+          _key('a⁄b', () => _template('frac'),
               bg: _keyDark, fg: Colors.white, font: 17),
-          _fn('(', const _Tk('(', '('), font: 20),
-          _fn(')', const _Tk(')', ')'), font: 20),
+          _fn('(', const _Tk('(', '('),
+              shifted: const _Tk('[', '['), legend: '[', font: 20),
+          _fn(')', const _Tk(')', ')'),
+              shifted: const _Tk(']', ']'), legend: ']', font: 20),
           _fn('π', const _Tk('π', 'π'), font: 20),
-          _fn('e', const _Tk('e', 'e'), font: 20),
+          _fn('°', const _Tk('°', '°', op: true), font: 22),
         ]),
         _row(4, [
-          _fn('x⟨−1⟩', const _Tk('⟨−1⟩', '^(−1)', op: true)),
-          _fn('√', const _Tk('√(', '√('),
-              shifted: const _Tk('∛(', '∛('), legend: '∛', font: 19),
+          _fn('nCr', const _Tk('C', 'C', op: true),
+              shifted: const _Tk('P', 'P', op: true), legend: 'nPr'),
+          _key('√', () {
+            if (_shift) {
+              _template('root');
+            } else {
+              _press(const _Tk('√(', '√('));
+            }
+          },
+              bg: _keyDark,
+              fg: Colors.white,
+              legend: '⟨n⟩√',
+              font: 19),
           _fn('x⟨2⟩', const _Tk('⟨2⟩', '^(2)', op: true),
               shifted: const _Tk('⟨3⟩', '^(3)', op: true),
               legend: 'x⟨3⟩'),
           _fn('x⟨y⟩', const _Tk('^', '^', op: true)),
           _fn('n!', const _Tk('!', '!', op: true)),
+        ]),
+        _row(4, [
+          _key('∫dx', () => _template('int'),
+              bg: _keyDark, fg: Colors.white),
+          _key('d/dx', () => _template('der'),
+              bg: _keyDark, fg: Colors.white),
+          _fn('x', const _Tk('x', 'x'), font: 20),
         ]),
         _row(4, [
           _fn('log', const _Tk('log(', 'log('),
@@ -742,7 +981,7 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
     );
   }
 
-  Widget _replayPad() {
+  Widget _arrowPad() {
     return Center(
       child: AspectRatio(
         aspectRatio: 1,
@@ -762,7 +1001,7 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
                     _right();
                   }
                 } else {
-                  _historyStep(dy < 0 ? -1 : 1);
+                  _vertical(dy < 0);
                 }
               },
               child: Container(
@@ -795,7 +1034,7 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
                       child: const FittedBox(
                         child: Padding(
                           padding: EdgeInsets.all(2),
-                          child: Text('REPLAY',
+                          child: Text('MOVE',
                               style: TextStyle(
                                   fontSize: 8,
                                   color: Colors.white70,
