@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../services/calc_engine.dart';
+import '../ads/banner_ad_box.dart';
 
 // ---- palette: silver body, purple frame, grey-green LCD ----
 const _frame = Color(0xFF55548C);
@@ -476,6 +477,14 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
         elevation: 0,
         title: const Text('Scientific Calculator',
             style: TextStyle(fontSize: 17)),
+      ),
+      // Sab se neeche banner. Keys se thora gap, taake ghalti se click na ho.
+      bottomNavigationBar: const SafeArea(
+        top: false,
+        child: Padding(
+          padding: EdgeInsets.only(top: 8),
+          child: BannerAdBox(),
+        ),
       ),
       body: SafeArea(
         child: Padding(

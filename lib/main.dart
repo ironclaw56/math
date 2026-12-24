@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:google_mobile_ads/google_mobile_ads.dart';
+import 'ads/ad_config.dart';
 import 'services/app_theme.dart';
 import 'services/app_state.dart';
 import 'screens/home_screen.dart';
@@ -16,6 +18,20 @@ void main() async {
 
   runApp(const MathLearningApp());
   _setupNotifications();
+  _setupAds();
+}
+
+Future<void> _setupAds() async {
+  if (!AdConfig.supported) return;
+  try {
+    // Students ki app hai, is liye sirf G rated ads.
+    await MobileAds.instance.updateRequestConfiguration(
+      RequestConfiguration(maxAdContentRating: MaxAdContentRating.g),
+    );
+    await MobileAds.instance.initialize();
+  } catch (e) {
+    debugPrint('Ads setup failed: $e');
+  }
 }
 
 Future<void> _setupNotifications() async {

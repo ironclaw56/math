@@ -7,6 +7,7 @@ import '../widgets/chapter_card.dart';
 import '../widgets/loading_indicator.dart';
 import '../widgets/empty_state.dart';
 import 'exercise_screen.dart';
+import '../ads/banner_ad_box.dart';
 
 /// Shows all chapters for the selected class as Material cards.
 class ChapterScreen extends StatefulWidget {
@@ -98,12 +99,22 @@ class _ChapterScreenState extends State<ChapterScreen> {
                         : AnimatedBuilder(
                             animation: AppState.instance,
                             builder: (context, _) {
+                              final showAd =
+                                  _query.isEmpty && chapters.length >= 4;
                               return ListView.builder(
                                 padding: const EdgeInsets.only(
                                     top: 8, bottom: 24),
-                                itemCount: chapters.length,
+                                itemCount: chapters.length + (showAd ? 1 : 0),
                                 itemBuilder: (context, index) {
-                                  final chapter = chapters[index];
+                                  if (showAd && index == 4) {
+                                    return const Padding(
+                                      padding:
+                                          EdgeInsets.symmetric(vertical: 12),
+                                      child: BannerAdBox(),
+                                    );
+                                  }
+                                  final chapter = chapters[
+                                      showAd && index > 4 ? index - 1 : index];
                                   final bookmarkKey =
                                       '${widget.classId}-${chapter.id}';
                                   return ChapterCard(

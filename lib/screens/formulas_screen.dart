@@ -3,6 +3,8 @@ import '../models/exercise_model.dart';
 import '../widgets/class_button.dart';
 import '../widgets/exercise_card.dart';
 import 'exercise_content_screen.dart';
+import 'package:google_mobile_ads/google_mobile_ads.dart';
+import '../ads/banner_ad_box.dart';
 
 /// The three formula PDFs. Upload each file to assets/pdfs/ in the repo
 /// using exactly these names:
@@ -48,8 +50,14 @@ class FormulasScreen extends StatelessWidget {
       appBar: AppBar(title: const Text('Formulas')),
       body: ListView.builder(
         padding: const EdgeInsets.only(top: 12, bottom: 24),
-        itemCount: formulaExercises.length,
+        itemCount: formulaExercises.length + 1,
         itemBuilder: (context, index) {
+          if (index == formulaExercises.length) {
+            return const Padding(
+              padding: EdgeInsets.only(top: 32),
+              child: BannerAdBox(size: AdSize.mediumRectangle),
+            );
+          }
           final exercise = formulaExercises[index];
           return ExerciseCard(
             exercise: exercise,

@@ -13,7 +13,7 @@ import 'formulas_screen.dart';
 import 'calculator_screen.dart';
 import '../widgets/home_card.dart';
 import 'package:flutter/services.dart';
-// import '../banner_ad_widget.dart';
+import '../ads/banner_ad_box.dart';
 
 /// Home screen: app title + four large gradient buttons for
 /// Class 9 / 10 / 11 / 12, each with its own "download all PDFs" icon.
@@ -349,6 +349,10 @@ class _HomeScreenState extends State<HomeScreen> {
           child: CustomScrollView(
             slivers: [
               SliverToBoxAdapter(child: _buildHeader(context)),
+              const SliverPadding(
+                padding: EdgeInsets.only(top: 12),
+                sliver: SliverToBoxAdapter(child: BannerAdBox()),
+              ),
               SliverPadding(
                 padding: const EdgeInsets.fromLTRB(20, 18, 20, 0),
                 sliver: SliverToBoxAdapter(child: _buildYoutubeBanner()),

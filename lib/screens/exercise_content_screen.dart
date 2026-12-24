@@ -7,6 +7,7 @@ import '../models/exercise_model.dart';
 import '../services/app_state.dart';
 import '../widgets/empty_state.dart';
 import '../widgets/loading_indicator.dart';
+import '../ads/interstitial_service.dart';
 
 /// Displays the PDF for a single exercise.
 ///
@@ -30,10 +31,21 @@ class ExerciseContentScreen extends StatefulWidget {
 class _ExerciseContentScreenState extends State<ExerciseContentScreen> {
   late Future<File?> _pdfFileFuture;
 
+  /// PDF sach mein khuli ho tab hi back par ad dikhe.
+  bool _pdfShown = false;
+
   @override
   void initState() {
     super.initState();
     _pdfFileFuture = _getPdfFile();
+    InterstitialService.instance.load();
+  }
+
+  @override
+  void dispose() {
+    // App bar ka back, phone ka back aur swipe back, teeno yahan aate hain.
+    if (_pdfShown) InterstitialService.instance.showOnExit();
+    super.dispose();
   }
 
   Future<File?> _getPdfFile() async {
@@ -86,6 +98,7 @@ class _ExerciseContentScreenState extends State<ExerciseContentScreen> {
             return const LoadingIndicator(message: 'Downloading PDF...');
           }
           if (snapshot.data != null) {
+            _pdfShown = true;
             return SfPdfViewer.file(snapshot.data!);
           }
           return EmptyState(

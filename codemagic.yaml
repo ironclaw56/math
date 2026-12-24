@@ -8,7 +8,7 @@ workflows:
         - math_keystore
       flutter: stable
       vars:
-        PACKAGE_NAME: "com.example.math_learning_app"
+        PACKAGE_NAME: "com.absolutemathematic.app"
 
     scripts:
       - name: Get Flutter packages

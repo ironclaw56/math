@@ -3,6 +3,8 @@ import '../models/chapter_model.dart';
 import '../widgets/exercise_card.dart';
 import '../widgets/empty_state.dart';
 import 'exercise_content_screen.dart';
+import 'package:google_mobile_ads/google_mobile_ads.dart';
+import '../ads/banner_ad_box.dart';
 
 /// Shows all exercises belonging to the selected chapter.
 class ExerciseScreen extends StatelessWidget {
@@ -49,8 +51,14 @@ class ExerciseScreen extends StatelessWidget {
                   )
                 : ListView.builder(
                     padding: const EdgeInsets.only(top: 4, bottom: 24),
-                    itemCount: chapter.exercises.length,
+                    itemCount: chapter.exercises.length + 1,
                     itemBuilder: (context, index) {
+                      if (index == chapter.exercises.length) {
+                        return const Padding(
+                          padding: EdgeInsets.only(top: 32),
+                          child: BannerAdBox(size: AdSize.mediumRectangle),
+                        );
+                      }
                       final exercise = chapter.exercises[index];
                       return ExerciseCard(
                         exercise: exercise,
