@@ -55,6 +55,7 @@ class _BannerAdBoxState extends State<BannerAdBox>
     if (!AdConfig.supported) return const SizedBox.shrink();
     // Jagah pehle se reserve hai taake ad aane par buttons na khisken.
     return Center(
+      heightFactor: 1,
       child: SizedBox(
         width: widget.size.width.toDouble(),
         height: widget.size.height.toDouble(),
