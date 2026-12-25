@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "759961362326",
+    "project_id": "math-app-8c6f0",
+    "storage_bucket": "math-app-8c6f0.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:759961362326:android:1bfa5d6716367d294787b7",
+        "android_client_info": {
+          "package_name": "com.absolutemathematic.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyD8Zd90dSjV44YtksO2Sml-W1ex5-JrfMI"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
