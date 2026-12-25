@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../services/calc_engine.dart';
+import '../services/derivative.dart';
 import '../ads/banner_ad_box.dart';
 
 // ---- palette: silver body, purple frame, grey-green LCD ----
@@ -33,7 +34,7 @@ const _templates = <String, List<String>>{
   'frac': ['((', ')÷(', '))'],
   'root': ['root(', ',', ')'],
   'int': ['int(', ',', ',', ')'],
-  'der': ['der(', ',', ')'],
+  'der': ['der(', ')'],
 };
 
 Widget _markup(
@@ -85,6 +86,7 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
   double _value = 0;
   double _ans = 0;
   ExactForm? _exact;
+  String? _symbolic; // d/dx ka jawab
   bool _showDecimal = false;
   final List<List<_Tk>> _history = [];
   final ScrollController _scroll = ScrollController();
@@ -115,6 +117,7 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
   void _enterEdit() {
     _justEvaluated = false;
     _exact = null;
+    _symbolic = null;
     _showDecimal = false;
     _isError = false;
     _errorText = '';
@@ -127,10 +130,11 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
         _errorText = '';
       }
       if (_justEvaluated) {
+        final keepAns = _symbolic == null;
         _enterEdit();
         _sel = null;
         _tokens.clear();
-        if (t.op) {
+        if (t.op && keepAns) {
           _tokens.add(const _Tk('Ans', 'Ans'));
           _caret = 1;
         } else {
@@ -368,6 +372,7 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
         }
         final target = switch (_tokens[i].tpl) {
           'int' => up ? 1 : 0, // upper : lower limit
+          'der' => 0,
           _ => up ? 0 : 1,
         };
         if (target != box) {
@@ -439,6 +444,22 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
       _sel = null;
       _shift = false;
       try {
+        if (_tokens.first.tpl == 'der' &&
+            _marks(0).last == _tokens.length - 1) {
+          _symbolic = Derivative.of(_src(_tokens.sublist(1, _tokens.length - 1)));
+          _exact = null;
+          _justEvaluated = true;
+          _isError = false;
+          if (_history.isEmpty || _src(_history.last) != src) {
+            _history.add(List<_Tk>.from(_tokens));
+            if (_history.length > 30) _history.removeAt(0);
+          }
+          return;
+        }
+        if (src.contains('der(')) {
+          throw const CalcException('Use d/dx alone');
+        }
+        _symbolic = null;
         final v = CalcEngine.evaluate(src, degrees: _degrees, ans: _ans);
         _value = v;
         _ans = v;
@@ -524,7 +545,13 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
                   ],
                 ),
                 const SizedBox(height: 8),
-                Expanded(flex: 11, child: _buildLcd()),
+                Expanded(
+                  flex: 8,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    child: _buildLcd(),
+                  ),
+                ),
                 const SizedBox(height: 6),
                 Expanded(flex: 25, child: _buildKeypad()),
               ],
@@ -748,9 +775,6 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
             _sym('(', size + 6),
             _box(b, 0, size, edit),
             _sym(')', size + 6),
-            const SizedBox(width: 4),
-            _sym('x=', small),
-            _box(b, 1, small, edit),
           ],
         );
     }
@@ -792,6 +816,9 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
               fontSize: 22, fontWeight: FontWeight.w600, color: _ink));
     }
     if (!_justEvaluated) return const SizedBox.shrink();
+    if (_symbolic != null) {
+      return _markup(_symbolic!, size: 30, color: _ink, family: 'monospace');
+    }
     if (_exact != null && !_showDecimal) return _exactWidget(_exact!, style);
     return Text(CalcEngine.format(_value), style: style);
   }
@@ -907,9 +934,20 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
               bg: _shift ? const Color(0xFF9D97E6) : _keyPurple,
               fg: Colors.white,
               font: 13),
-          _key(_degrees ? 'DEG' : 'RAD',
-              () => setState(() => _degrees = !_degrees),
-              bg: _keyPurple, fg: Colors.white, font: 14),
+          _key('x', () {
+            if (_shift) {
+              setState(() {
+                _degrees = !_degrees;
+                _shift = false;
+              });
+            } else {
+              _press(const _Tk('x', 'x'));
+            }
+          },
+              bg: _keyPurple,
+              fg: Colors.white,
+              legend: _degrees ? 'RAD' : 'DEG',
+              font: 20),
           Expanded(flex: 3, child: _arrowPad()),
           _key('S↔D', _toggleSD,
               bg: _keyPurple, fg: Colors.white, font: 13),
@@ -923,7 +961,8 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
               shifted: const _Tk('[', '['), legend: '[', font: 20),
           _fn(')', const _Tk(')', ')'),
               shifted: const _Tk(']', ']'), legend: ']', font: 20),
-          _fn('π', const _Tk('π', 'π'), font: 20),
+          _key('d/dx', () => _template(_shift ? 'int' : 'der'),
+              bg: _keyDark, fg: Colors.white, legend: '∫dx'),
           _fn('°', const _Tk('°', '°', op: true), font: 22),
         ]),
         _row(4, [
@@ -945,13 +984,6 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
               legend: 'x⟨3⟩'),
           _fn('x⟨y⟩', const _Tk('^', '^', op: true)),
           _fn('n!', const _Tk('!', '!', op: true)),
-        ]),
-        _row(4, [
-          _key('∫dx', () => _template('int'),
-              bg: _keyDark, fg: Colors.white),
-          _key('d/dx', () => _template('der'),
-              bg: _keyDark, fg: Colors.white),
-          _fn('x', const _Tk('x', 'x'), font: 20),
         ]),
         _row(4, [
           _fn('log', const _Tk('log(', 'log('),
@@ -982,8 +1014,14 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
           _num('.'),
           _key('×10⟨x⟩', () => _press(const _Tk('×10^', '×10^', op: true)),
               bg: _keyLight, fg: _ink, font: 17),
-          _key('Ans', () => _press(const _Tk('Ans', 'Ans')),
-              bg: _keyLight, fg: _ink, font: 19),
+          _key(
+              'Ans',
+              () => _press(
+                  _shift ? const _Tk('π', 'π') : const _Tk('Ans', 'Ans')),
+              bg: _keyLight,
+              fg: _ink,
+              legend: 'π',
+              font: 19),
           _key('=', _equals, bg: _keyLight, fg: _ink, font: 28),
         ]),
       ],
