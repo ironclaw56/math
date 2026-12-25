@@ -1,5 +1,6 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
+import '../services/remote_text.dart';
 import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -523,8 +524,8 @@ class _HomeScreenState extends State<HomeScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      'Absolute',
+                    RemoteText(
+() => RemoteStrings.get('title_line1'),
                       style: TextStyle(
                         fontSize: 32,
                         height: 1.05,
@@ -532,8 +533,8 @@ class _HomeScreenState extends State<HomeScreen> {
                         color: navy,
                       ),
                     ),
-                    Text(
-                      'Mathematic',
+                    RemoteText(
+() => RemoteStrings.get('title_line2'),
                       style: TextStyle(
                         fontSize: 32,
                         height: 1.05,
@@ -542,8 +543,8 @@ class _HomeScreenState extends State<HomeScreen> {
                       ),
                     ),
                     const SizedBox(height: 8),
-                    Text(
-                      'Learn  •  Practice  •  Excel',
+                    RemoteText(
+() => RemoteStrings.get('home_tagline'),
                       style: TextStyle(fontSize: 16, color: grey),
                     ),
                   ],
