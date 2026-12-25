@@ -6,7 +6,6 @@ import 'services/app_theme.dart';
 import 'services/app_state.dart';
 import 'screens/home_screen.dart';
 import 'services/notification_service.dart';
-import 'services/remote_text.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -20,7 +19,6 @@ void main() async {
   runApp(const MathLearningApp());
   _setupNotifications();
   _setupAds();
-  RemoteStrings.init();
 }
 
 Future<void> _setupAds() async {

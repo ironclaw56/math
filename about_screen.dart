@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import '../services/remote_text.dart';
 
 /// Simple "About this app" informational page.
 class AboutScreen extends StatelessWidget {
@@ -50,8 +49,11 @@ class AboutScreen extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 24),
-            RemoteText(
-() => RemoteStrings.get('about_text'),
+            Text(
+              'A simple, fast, and clean app for students to study Mathematics '
+              'from Class 9 to Class 12. Browse chapters and exercises for '
+              'each class, with content designed to be easy to navigate on '
+              'the go — even offline.',
               style: theme.textTheme.bodyLarge?.copyWith(height: 1.5),
             ),
             const SizedBox(height: 20),
@@ -77,9 +79,8 @@ class AboutScreen extends StatelessWidget {
             ),
                                     const Spacer(),
             Center(
-              child: RemoteText(
-() => 'Developed by ${RemoteStrings.get('developer_name')}\n'
-'${RemoteStrings.get('developer_email')}',
+              child: Text(
+                'Developed by M Usman\nhusman11967@gmail.com',
                 textAlign: TextAlign.center,
                 style: theme.textTheme.labelSmall?.copyWith(
                   color: theme.colorScheme.onSurfaceVariant,
