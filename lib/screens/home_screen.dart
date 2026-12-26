@@ -12,7 +12,6 @@ import 'package:share_plus/share_plus.dart';
 import 'formulas_screen.dart';
 import 'calculator_screen.dart';
 import '../widgets/home_card.dart';
-import 'package:flutter/services.dart';
 import '../ads/banner_ad_box.dart';
 import '../services/remote_config.dart';
 
@@ -307,34 +306,13 @@ class _HomeScreenState extends State<HomeScreen> {
       await launchUrl(uri, mode: LaunchMode.externalApplication);
     } 
   }
-     Future<void> _shareApp() async {
+  /// Sirf link share hota hai. Link Firebase ke "share_link" se badlen.
+  Future<void> _shareApp() async {
     const message = 'Absolute Mathematic app: Class 9 se 12 tak ke saare '
-        'chapters ke PDFs, formulas aur scientific calculator. '
-        'Is file ko install karke use karo.';
-    try {
-      final apkPath = await const MethodChannel('app/apk')
-          .invokeMethod<String>('apkPath');
-      if (apkPath == null) throw Exception('apk path not found');
-      final tmp = await getTemporaryDirectory();
-      final copy =
-          await File(apkPath).copy('${tmp.path}/AbsoluteMathematic.apk');
-      await SharePlus.instance.share(
-        ShareParams(
-          files: [
-            XFile(copy.path,
-                mimeType: 'application/vnd.android.package-archive'),
-          ],
-          text: message,
-        ),
-      );
-    } catch (_) {
-      // If the APK can't be read, fall back to sharing the YouTube link.
-      await SharePlus.instance.share(
-        ShareParams(
-          text: '$message\nhttps://www.youtube.com/@AbsoluteMathematic',
-        ),
-      );
-    }
+        'chapters ke PDFs, formulas aur scientific calculator.';
+    await SharePlus.instance.share(
+      ShareParams(text: '$message\n${Remote.text('share_link')}'),
+    );
   }
 
     @override

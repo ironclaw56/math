@@ -36,6 +36,7 @@ class Remote {
     'ad_cooldown_minutes': 2,
     'banner_ad_id': 'ca-app-pub-3940256099942544/6300978111',
     'interstitial_ad_id': 'ca-app-pub-3940256099942544/8691691433',
+    'share_link': 'https://www.youtube.com/@AbsoluteMathematic',
     'home_cards': '[]',
     'formulas': '[]',
     'book_class9': '',
