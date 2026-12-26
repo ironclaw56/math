@@ -1,18 +1,22 @@
 import 'package:flutter/foundation.dart';
+import '../services/remote_config.dart';
 
-/// Ad IDs. Abhi sab Google ke official TEST IDs hain.
-/// Publish karne se pehle inko apni AdMob ad unit IDs se badlen
-/// (aur AndroidManifest.xml mein APPLICATION_ID bhi).
+/// Ads ki settings Firebase Remote Config se aati hain.
+/// Default IDs Google ke official TEST IDs hain.
+/// (AdMob APP ID AndroidManifest.xml mein hai; wo build se hi badalti hai.)
 class AdConfig {
-  static const String bannerId = 'ca-app-pub-3940256099942544/6300978111';
-
-  /// Full screen VIDEO test interstitial.
-  static const String interstitialId =
-      'ca-app-pub-3940256099942544/8691691433';
+  static String get bannerId => Remote.text('banner_ad_id');
+  static String get interstitialId => Remote.text('interstitial_ad_id');
 
   /// Full screen ad ke baad itni der tak dobara full screen ad nahi.
-  static const Duration fullScreenCooldown = Duration(minutes: 2);
+  static Duration get fullScreenCooldown =>
+      Duration(minutes: Remote.number('ad_cooldown_minutes'));
 
   static bool get supported =>
       !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
+
+  static bool get enabled => supported && Remote.flag('ads_enabled');
+
+  static bool get fullScreenEnabled =>
+      enabled && Remote.flag('interstitial_enabled');
 }

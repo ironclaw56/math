@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../services/remote_config.dart';
 
 /// Simple "About this app" informational page.
 class AboutScreen extends StatelessWidget {
@@ -9,7 +10,7 @@ class AboutScreen extends StatelessWidget {
     final theme = Theme.of(context);
     return Scaffold(
       appBar: AppBar(title: const Text('About')),
-      body: Padding(
+      body: RemoteBuilder(builder: (context) => Padding(
         padding: const EdgeInsets.all(24),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -50,10 +51,7 @@ class AboutScreen extends StatelessWidget {
             ),
             const SizedBox(height: 24),
             Text(
-              'A simple, fast, and clean app for students to study Mathematics '
-              'from Class 9 to Class 12. Browse chapters and exercises for '
-              'each class, with content designed to be easy to navigate on '
-              'the go — even offline.',
+              Remote.text('about_text'),
               style: theme.textTheme.bodyLarge?.copyWith(height: 1.5),
             ),
             const SizedBox(height: 20),
@@ -80,7 +78,8 @@ class AboutScreen extends StatelessWidget {
                                     const Spacer(),
             Center(
               child: Text(
-                'Developed by M Usman\nhusman11967@gmail.com',
+                'Developed by ${Remote.text('developer_name')}\n'
+                '${Remote.text('developer_email')}',
                 textAlign: TextAlign.center,
                 style: theme.textTheme.labelSmall?.copyWith(
                   color: theme.colorScheme.onSurfaceVariant,
@@ -90,7 +89,7 @@ class AboutScreen extends StatelessWidget {
             ),
           ],
         ),
-      ),
+      )),
     );
   }
 }

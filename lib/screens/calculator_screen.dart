@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../services/calc_engine.dart';
 import '../services/derivative.dart';
 import '../ads/banner_ad_box.dart';
+import 'equation_solver.dart';
 
 // ---- palette: silver body, purple frame, grey-green LCD ----
 const _frame = Color(0xFF55548C);
@@ -934,20 +935,20 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
               bg: _shift ? const Color(0xFF9D97E6) : _keyPurple,
               fg: Colors.white,
               font: 13),
-          _key('x', () {
+          _key('EQN', () {
             if (_shift) {
               setState(() {
                 _degrees = !_degrees;
                 _shift = false;
               });
             } else {
-              _press(const _Tk('x', 'x'));
+              showEquationSolver(context);
             }
           },
               bg: _keyPurple,
               fg: Colors.white,
               legend: _degrees ? 'RAD' : 'DEG',
-              font: 20),
+              font: 13),
           Expanded(flex: 3, child: _arrowPad()),
           _key('S↔D', _toggleSD,
               bg: _keyPurple, fg: Colors.white, font: 13),
@@ -963,7 +964,8 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
               shifted: const _Tk(']', ']'), legend: ']', font: 20),
           _key('d/dx', () => _template(_shift ? 'int' : 'der'),
               bg: _keyDark, fg: Colors.white, legend: '∫dx'),
-          _fn('°', const _Tk('°', '°', op: true), font: 22),
+          _fn('x', const _Tk('x', 'x'),
+              shifted: const _Tk('°', '°', op: true), legend: '°', font: 20),
         ]),
         _row(4, [
           _fn('nCr', const _Tk('C', 'C', op: true),

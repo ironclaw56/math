@@ -19,7 +19,7 @@ class InterstitialService {
 
   /// Jab user PDF page kholta hai tab call hota hai.
   void load() {
-    if (!AdConfig.supported || _loading || _showing) return;
+    if (!AdConfig.fullScreenEnabled || _loading || _showing) return;
     if (_ad != null) {
       // Loaded ad 1 ghante baad expire ho jata hai.
       if (DateTime.now().difference(_loadedAt!) < const Duration(hours: 1)) {
@@ -49,7 +49,9 @@ class InterstitialService {
   /// Jab user PDF se back jata hai. Ad ready na ho to kuch nahi hota.
   void showOnExit() {
     final ad = _ad;
-    if (ad == null || _showing || _coolingDown) return;
+    if (!AdConfig.fullScreenEnabled || ad == null || _showing || _coolingDown) {
+      return;
+    }
     _ad = null;
     _showing = true;
     ad.fullScreenContentCallback = FullScreenContentCallback(

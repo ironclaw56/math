@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show rootBundle;
 import '../models/class_model.dart';
 import '../models/chapter_model.dart';
+import 'remote_config.dart';
 
 /// Loads class/chapter/exercise data.
 ///
@@ -43,23 +44,44 @@ class DataService {
   ];
 
   final Map<String, ClassModel> _cache = {};
+  int _version = 0;
 
   /// Returns the four classes with metadata only (fast, for Home screen).
   List<_ClassMeta> get classMetaList => _classMeta;
 
+  List<ChapterModel> _chapters(Map<String, dynamic> data) =>
+      (data['chapters'] as List<dynamic>)
+          .map((c) => ChapterModel.fromJson(c as Map<String, dynamic>))
+          .toList();
+
   /// Loads (and caches) the full class data including chapters & exercises.
   Future<ClassModel> loadClass(String classId) async {
+    // Firebase se nayi values aayi hon to dobara parhein
+    if (_version != Remote.changes.value) {
+      _cache.clear();
+      _version = Remote.changes.value;
+    }
     if (_cache.containsKey(classId)) {
       return _cache[classId]!;
     }
     final meta = _classMeta.firstWhere((m) => m.id == classId);
-    final jsonString = await rootBundle
-        .loadString('assets/books/$classId/$classId.json');
-    final Map<String, dynamic> jsonData = json.decode(jsonString);
-
-    final chapters = (jsonData['chapters'] as List<dynamic>)
-        .map((c) => ChapterModel.fromJson(c as Map<String, dynamic>))
-        .toList();
+    Map<String, dynamic> jsonData = {};
+    List<ChapterModel>? chapters;
+    // Pehle Firebase (book_class9 waghera), ghalat ya khali ho to app wali file
+    final remote = Remote.text('book_$classId');
+    if (remote.isNotEmpty) {
+      try {
+        jsonData = json.decode(remote) as Map<String, dynamic>;
+        chapters = _chapters(jsonData);
+      } catch (e) {
+        debugPrint('book_$classId ka JSON ghalat hai: $e');
+      }
+    }
+    if (chapters == null) {
+      jsonData = json.decode(await rootBundle
+          .loadString('assets/books/$classId/$classId.json'));
+      chapters = _chapters(jsonData);
+    }
 
     final classModel = ClassModel(
       id: meta.id,

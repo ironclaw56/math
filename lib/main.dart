@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart' hide AppState;
 import 'ads/ad_config.dart';
 import 'services/app_theme.dart';
+import 'services/remote_config.dart';
 import 'services/app_state.dart';
 import 'screens/home_screen.dart';
 import 'services/notification_service.dart';
@@ -16,7 +17,9 @@ void main() async {
     DeviceOrientation.portraitDown,
   ]);
 
+  await Remote.load();
   runApp(const MathLearningApp());
+  Remote.sync();
   _setupNotifications();
   _setupAds();
 }
@@ -51,7 +54,7 @@ class MathLearningApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return AnimatedBuilder(
-      animation: AppState.instance,
+      animation: Listenable.merge([AppState.instance, Remote.changes]),
       builder: (context, _) {
         return MaterialApp(
           title: 'Mathematics Learning App',

@@ -5,17 +5,28 @@ import '../widgets/exercise_card.dart';
 import 'exercise_content_screen.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 import '../ads/banner_ad_box.dart';
+import '../services/remote_config.dart';
 
 /// The three formula PDFs. Upload each file to assets/pdfs/ in the repo
 /// using exactly these names:
 ///   formulas-trigonometry.pdf
 ///   formulas-derivative.pdf
 ///   formulas-integration.pdf
-const List<ExerciseModel> formulaExercises = [
+const _builtIn = [
   ExerciseModel(id: 'formulas-trigonometry', title: 'Trigonometry'),
   ExerciseModel(id: 'formulas-derivative', title: 'Derivative'),
   ExerciseModel(id: 'formulas-integration', title: 'Integration'),
 ];
+
+/// Firebase ki "formulas" list; khali ho to upar wali.
+List<ExerciseModel> get formulaExercises {
+  try {
+    final items = Remote.list('formulas').map(ExerciseModel.fromJson).toList();
+    return items.isEmpty ? _builtIn : items;
+  } catch (_) {
+    return _builtIn;
+  }
+}
 
 /// Big gradient "Formulas" button for the Home screen, styled like the
 /// Class 9 / 10 / 11 / 12 buttons but in its own (purple) color.
@@ -48,7 +59,7 @@ class FormulasScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text('Formulas')),
-      body: ListView.builder(
+      body: RemoteBuilder(builder: (context) => ListView.builder(
         padding: const EdgeInsets.only(top: 12, bottom: 24),
         itemCount: formulaExercises.length + 1,
         itemBuilder: (context, index) {
@@ -73,7 +84,7 @@ class FormulasScreen extends StatelessWidget {
             },
           );
         },
-      ),
+      )),
     );
   }
 }

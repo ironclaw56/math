@@ -49,7 +49,7 @@ class HomeCard extends StatelessWidget {
     final cs = Theme.of(context).colorScheme;
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final navy = isDark ? cs.onSurface : const Color(0xFF0D1B4C);
-    final blue = isDark ? cs.primary : const Color(0xFF1255CC);
+    final blue = cs.primary;
     final grey = isDark ? cs.onSurfaceVariant : const Color(0xFF6B7690);
     final radius = BorderRadius.circular(24);
 

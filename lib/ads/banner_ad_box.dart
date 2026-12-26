@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 import 'ad_config.dart';
+import '../services/remote_config.dart';
 
 /// Banner / half page ad. Ad tabhi load hota hai jab ye widget screen
 /// par banta hai, yani jab user us page par aata hai.
@@ -22,10 +23,11 @@ class _BannerAdBoxState extends State<BannerAdBox>
   @override
   bool get wantKeepAlive => true;
 
-  @override
-  void initState() {
-    super.initState();
-    if (!AdConfig.supported) return;
+  bool _requested = false;
+
+  void _load() {
+    if (_requested) return;
+    _requested = true;
     _ad = BannerAd(
       adUnitId: AdConfig.bannerId,
       size: widget.size,
@@ -52,7 +54,12 @@ class _BannerAdBoxState extends State<BannerAdBox>
   @override
   Widget build(BuildContext context) {
     super.build(context);
-    if (!AdConfig.supported) return const SizedBox.shrink();
+    return RemoteBuilder(builder: _buildAd);
+  }
+
+  Widget _buildAd(BuildContext context) {
+    if (!AdConfig.enabled) return const SizedBox.shrink();
+    _load();
     // Jagah pehle se reserve hai taake ad aane par buttons na khisken.
     return Center(
       heightFactor: 1,

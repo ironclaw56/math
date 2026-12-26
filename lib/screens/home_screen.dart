@@ -14,6 +14,7 @@ import 'calculator_screen.dart';
 import '../widgets/home_card.dart';
 import 'package:flutter/services.dart';
 import '../ads/banner_ad_box.dart';
+import '../services/remote_config.dart';
 
 /// Home screen: app title + four large gradient buttons for
 /// Class 9 / 10 / 11 / 12, each with its own "download all PDFs" icon.
@@ -35,6 +36,19 @@ class _HomeScreenState extends State<HomeScreen> {
     super.initState();
     _checkAllClassesDownloadStatus();
     _autoDownloadFormulas();
+    Remote.changes.addListener(_onRemoteChange);
+  }
+
+  /// Firebase se naye chapters/formulas aayen to download status dobara check.
+  void _onRemoteChange() {
+    _checkAllClassesDownloadStatus();
+    _autoDownloadFormulas();
+  }
+
+  @override
+  void dispose() {
+    Remote.changes.removeListener(_onRemoteChange);
+    super.dispose();
   }
     /// Silently downloads the 3 formula PDFs in the background the first
   /// time the app opens. Anything already on the device is skipped, and
@@ -324,7 +338,10 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
     @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) =>
+      RemoteBuilder(builder: _buildPage);
+
+  Widget _buildPage(BuildContext context) {
     final classMeta = DataService.instance.classMetaList;
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
@@ -353,6 +370,9 @@ class _HomeScreenState extends State<HomeScreen> {
                 padding: EdgeInsets.only(top: 12),
                 sliver: SliverToBoxAdapter(child: BannerAdBox()),
               ),
+              if (Remote.text('announcement_title').isNotEmpty ||
+                  Remote.text('announcement_text').isNotEmpty)
+                SliverToBoxAdapter(child: _buildAnnouncement()),
               SliverPadding(
                 padding: const EdgeInsets.fromLTRB(20, 18, 20, 0),
                 sliver: SliverToBoxAdapter(child: _buildYoutubeBanner()),
@@ -414,6 +434,16 @@ class _HomeScreenState extends State<HomeScreen> {
                         ),
                       ),
                     ),
+                    // Firebase wale naye cards
+                    for (final card in Remote.list('home_cards'))
+                      HomeCard(
+                        title: '${card['title'] ?? ''}',
+                        subtitle: '${card['subtitle'] ?? ''}',
+                        icon: Icons.star_rounded,
+                        iconTile: true,
+                        colors: const [Color(0xFF5C6BC0), Color(0xFF9FA8DA)],
+                        onTap: () => Remote.openLink('${card['url'] ?? ''}'),
+                      ),
                   ]),
                 ),
               ),
@@ -421,6 +451,22 @@ class _HomeScreenState extends State<HomeScreen> {
             ],
           ),
         ),
+      ),
+    );
+  }
+
+  Widget _buildAnnouncement() {
+    final title = Remote.text('announcement_title');
+    final text = Remote.text('announcement_text');
+    final link = Remote.text('announcement_link');
+    return Card(
+      margin: const EdgeInsets.fromLTRB(20, 14, 20, 0),
+      child: ListTile(
+        leading: const Icon(Icons.campaign_rounded),
+        title: title.isEmpty ? Text(text) : Text(title),
+        subtitle: title.isEmpty || text.isEmpty ? null : Text(text),
+        trailing: link.isEmpty ? null : const Icon(Icons.open_in_new_rounded),
+        onTap: link.isEmpty ? null : () => Remote.openLink(link),
       ),
     );
   }
@@ -478,7 +524,7 @@ class _HomeScreenState extends State<HomeScreen> {
     final cs = Theme.of(context).colorScheme;
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final navy = isDark ? cs.onSurface : const Color(0xFF0D1B4C);
-    final blue = isDark ? cs.primary : const Color(0xFF1255CC);
+    final blue = cs.primary;
     final grey = isDark ? cs.onSurfaceVariant : const Color(0xFF55607A);
 
     return Padding(
@@ -524,7 +570,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Absolute',
+                      Remote.text('title_line1'),
                       style: TextStyle(
                         fontSize: 32,
                         height: 1.05,
@@ -533,7 +579,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       ),
                     ),
                     Text(
-                      'Mathematic',
+                      Remote.text('title_line2'),
                       style: TextStyle(
                         fontSize: 32,
                         height: 1.05,
@@ -543,7 +589,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
                     const SizedBox(height: 8),
                     Text(
-                      'Learn  •  Practice  •  Excel',
+                      Remote.text('home_tagline'),
                       style: TextStyle(fontSize: 16, color: grey),
                     ),
                   ],

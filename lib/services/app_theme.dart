@@ -1,12 +1,13 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import 'remote_config.dart';
 
 /// Central place for the app's Material 3 theme.
 /// Primary: Blue (#1565C0), Secondary: White, Accent: Orange.
 class AppTheme {
   AppTheme._();
 
-  static const Color primaryBlue = Color(0xFF1565C0);
+  static Color get primaryBlue => Remote.primaryColor;
   static const Color accentOrange = Color(0xFFFF8F00);
   static const Color secondaryWhite = Color(0xFFFFFFFF);
   static const Color backgroundLight = Color(0xFFF4F7FC);
@@ -25,12 +26,12 @@ class AppTheme {
       colorScheme: colorScheme,
       scaffoldBackgroundColor: backgroundLight,
       fontFamily: 'Roboto',
-      appBarTheme: const AppBarTheme(
+      appBarTheme: AppBarTheme(
         backgroundColor: primaryBlue,
         foregroundColor: Colors.white,
         elevation: 0,
         centerTitle: true,
-        titleTextStyle: TextStyle(
+        titleTextStyle: const TextStyle(
           fontSize: 20,
           fontWeight: FontWeight.w600,
           color: Colors.white,
