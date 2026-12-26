@@ -6,6 +6,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../models/exercise_model.dart';
 import '../services/data_service.dart';
 import 'chapter_screen.dart';
+import 'card_screen.dart';
 import 'settings_screen.dart';
 import 'about_screen.dart';
 import 'package:share_plus/share_plus.dart';
@@ -420,7 +421,18 @@ class _HomeScreenState extends State<HomeScreen> {
                         icon: Icons.star_rounded,
                         iconTile: true,
                         colors: const [Color(0xFF5C6BC0), Color(0xFF9FA8DA)],
-                        onTap: () => Remote.openLink('${card['url'] ?? ''}'),
+                        onTap: () {
+                          if (card['chapters'] == null &&
+                              card['exercises'] == null) {
+                            Remote.openLink('${card['url'] ?? ''}');
+                            return;
+                          }
+                          Navigator.of(context).push(
+                            MaterialPageRoute(
+                              builder: (_) => CardScreen(card: card),
+                            ),
+                          );
+                        },
                       ),
                   ]),
                 ),
